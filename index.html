@@ -121,6 +121,24 @@ txt('Throttle '+Math.round(S.thr*100)+'%',75,204);txt('V/S '+Math.round(S.v[2]*1
 const note=S.msg||(groundH===undefined?'Loading the ground…':paused?'Paused':S.stall?'STALL':'');
 if(note){box(200,30,320,34,'#000c');txt(note,360,53,18,'#ffb300')}
 }
+// World Terrain has bumps across the airfield: replace those tiles with a level surface, blended at the edges
+async function levelAirfield(base){
+const pts=[16.033,16.038,16.043,16.048,16.053].map(lat=>C.Cartographic.fromDegrees(108.1993+(16.043-lat)*.146,lat));
+await C.sampleTerrainMostDetailed(base,pts);
+const flat=pts.map(p=>p.height).sort((a,b)=>a-b)[2];
+const area=C.Rectangle.fromDegrees(108.1935,16.027,108.206,16.061),edge=.003*RAD,outer=C.Rectangle.fromDegrees(108.1905,16.024,108.209,16.064);
+const request=base.requestTileGeometry.bind(base),N=65;
+base.requestTileGeometry=(x,y,level,req)=>{
+const promise=request(x,y,level,req);if(!promise||level<12)return promise;
+const rect=base.tilingScheme.tileXYToRectangle(x,y,level);if(!C.Rectangle.intersection(rect,outer))return promise;
+return promise.then(data=>{
+const h=new Float32Array(N*N);
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+const lon=rect.west+rect.width*i/(N-1),lat=rect.north-rect.height*j/(N-1);
+const d=Math.hypot(Math.max(area.west-lon,0,lon-area.east),Math.max(area.south-lat,0,lat-area.north)),w=clamp(1-d/edge,0,1);
+const v=data.interpolateHeight(rect,lon,lat)??flat;h[j*N+i]=v+(flat-v)*w}
+return new C.HeightmapTerrainData({buffer:h,width:N,height:N,childTileMask:data._childTileMask??15,waterMask:data.waterMask})})};
+return base}
 $('go').onclick=async()=>{
 const token=$('token').value.trim();
 if(!token){$('err').textContent='Paste your Cesium ion token first.';return}
@@ -131,7 +149,7 @@ try{
 C.Ion.defaultAccessToken=token;
 await C.IonResource.fromAssetId(1);
 const off={animation:false,timeline:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false};
-viewer=new C.Viewer('world',{...off,terrain:C.Terrain.fromWorldTerrain()});
+viewer=new C.Viewer('world',{...off,terrainProvider:await levelAirfield(await C.createWorldTerrainAsync())});
 viewer.resolutionScale=.9;viewer.clock.currentTime=C.JulianDate.fromIso8601('2026-12-29T'+$('time').value+':00Z');viewer.clock.shouldAnimate=false;viewer.scene.globe.enableLighting=true;viewer.scene.screenSpaceCameraController.enableInputs=false;
 if(photo){viewer.scene.primitives.add(await C.createGooglePhotorealistic3DTileset());viewer.scene.globe.show=false}
 else viewer.scene.primitives.add(await C.createOsmBuildingsAsync());
