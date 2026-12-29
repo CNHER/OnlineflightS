@@ -12,7 +12,7 @@
   <style>
     :root {
       color-scheme: dark;
-      --glass: rgba(7, 17, 31, 0.72);
+      --glass: rgba(7, 17, 31, 0.74);
       --line: rgba(177, 218, 255, 0.2);
       --cyan: #67d7ff;
       --muted: #9db4c8;
@@ -68,6 +68,12 @@
 
     button:active {
       transform: scale(0.97);
+    }
+
+    button.active {
+      background: rgba(103, 215, 255, 0.24);
+      border-color: var(--cyan);
+      color: #fff;
     }
 
     button:focus-visible,
@@ -172,7 +178,7 @@
     }
 
     .card select {
-      min-width: 145px;
+      min-width: 155px;
     }
 
     .card input[type="password"] {
@@ -243,8 +249,31 @@
       padding: 8px 11px;
     }
 
-    #weather {
-      max-width: 125px;
+    .time-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    .time-control input[type="range"] {
+      width: 110px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    #clockLabel {
+      font-variant-numeric: tabular-nums;
+      color: var(--cyan);
+      font-weight: 600;
+      min-width: 44px;
     }
 
     #hud {
@@ -315,13 +344,6 @@
       font-size: 12px;
     }
 
-    #weatherFx {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-    }
-
     .credit {
       position: fixed;
       right: 18px;
@@ -349,8 +371,12 @@
       #bar button {
         flex: 1;
       }
-      #weather {
-        max-width: none;
+      .time-control {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .time-control input[type="range"] {
+        flex: 1;
       }
       #hud {
         bottom: 196px;
@@ -405,7 +431,7 @@
         <div class="kicker">Explore the skies of Central Vietnam</div>
         <h1>OnlineFlightS<span style="color:var(--cyan)">.</span></h1>
         <div class="lead">
-          Take the controls at Da Nang International Airport. A focused flight experience with live atmospheric lighting, immersive weather and a refined cockpit HUD.
+          Take the controls at Da Nang International Airport. A focused flight experience with dynamic physically-based solar lighting and a refined cockpit HUD.
         </div>
       </div>
     </div>
@@ -416,11 +442,13 @@
         <p>VVDN · Runway 35R · Ready for departure</p>
       </div>
       <label>
-        Time of day
+        Departure time (ICT)
         <select id="time">
-          <option value="01:00">Morning</option>
-          <option value="05:00" selected>Midday</option>
-          <option value="10:30">Sunset</option>
+          <option value="390">06:30 · Dawn</option>
+          <option value="540">09:00 · Morning</option>
+          <option value="750" selected>12:30 · Midday</option>
+          <option value="1035">17:15 · Golden Hour</option>
+          <option value="1260">21:00 · Night</option>
         </select>
       </label>
       <label>
@@ -441,20 +469,21 @@
       <span>ONLINEFLIGHTS</span>
       <span style="color:var(--muted);font-weight:500">/ VVDN</span>
     </div>
-    <select id="weather" aria-label="Weather">
-      <option value="clear">Clear skies</option>
-      <option value="rain">Rain</option>
-      <option value="snow">Snow</option>
-      <option value="fog">Fog</option>
-    </select>
+
+    <div class="time-control" title="Local Time in Da Nang (UTC+7)">
+      <span>☀</span>
+      <input id="timeSlider" type="range" min="0" max="1439" value="750" aria-label="Time of day">
+      <span id="clockLabel">12:30</span>
+      <button id="timeWarp" style="padding:4px 8px;font-size:11px">1×</button>
+    </div>
+
     <button id="gear">Gear up</button>
     <button id="pause">Pause</button>
     <button id="view">Camera</button>
     <button id="again">Restart</button>
   </div>
 
-  <!-- Weather & Cockpit HUD -->
-  <canvas id="weatherFx"></canvas>
+  <!-- Cockpit Primary Flight Display -->
   <canvas id="hud" class="ui" width="720" height="220" hidden></canvas>
 
   <!-- Throttle & Rudder Controls -->
@@ -476,6 +505,11 @@
     const C = Cesium;
     const $ = id => document.getElementById(id);
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
     const RAD = Math.PI / 180;
 
     // Input & Simulation State
@@ -490,7 +524,11 @@
     let groundHeight;
     let frameTick = 0;
 
-    let aircraftModel, navLights;
+    // Dynamic Time & Lighting State (minutes since midnight ICT / UTC+7)
+    let localMinutes = 750;
+    let timeMultiplier = 1; // 1 = real-time, 60 = 1 min per sec
+
+    let aircraftModel, navLights, sunLight;
     let gearDown = true;
     let gearRetractProgress = 0;
 
@@ -565,6 +603,82 @@
     }
 
     const isKeyDown = code => (keys[code] ? 1 : 0);
+
+    // Sync Cesium Clock from Da Nang Local Time (UTC+7)
+    function setLocalTimeMinutes(mins) {
+      localMinutes = ((mins % 1440) + 1440) % 1440;
+      const hh = Math.floor(localMinutes / 60);
+      const mm = Math.floor(localMinutes % 60);
+      $('clockLabel').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      $('timeSlider').value = Math.round(localMinutes);
+
+      if (!viewer) return;
+      // Convert UTC+7 (ICT) to UTC
+      const utcTotalSeconds = ((localMinutes - 420 + 1440) % 1440) * 60;
+      const uH = Math.floor(utcTotalSeconds / 3600);
+      const uM = Math.floor((utcTotalSeconds % 3600) / 60);
+      const uS = Math.floor(utcTotalSeconds % 60);
+
+      const iso = `2026-12-29T${String(uH).padStart(2, '0')}:${String(uM).padStart(2, '0')}:${String(uS).padStart(2, '0')}Z`;
+      viewer.clock.currentTime = C.JulianDate.fromIso8601(iso);
+    }
+
+    // Physically-grounded Dynamic Lighting based on real-time Solar Elevation
+    const scratchSunDir = new C.Cartesian3();
+    const scratchUp = new C.Cartesian3();
+    const scratchWarmColor = new C.Color(1.0, 0.62, 0.34, 1.0);
+    const scratchDayColor = new C.Color(1.0, 0.97, 0.92, 1.0);
+    const scratchNightColor = new C.Color(0.22, 0.32, 0.52, 1.0);
+    const scratchBlendedLight = new C.Color();
+
+    function updateDynamicLighting() {
+      if (!viewer || !state) return;
+
+      const pos = C.Cartesian3.fromRadians(state.lon, state.lat, state.alt);
+      const up = C.Ellipsoid.WGS84.geodeticSurfaceNormal(pos, scratchUp);
+
+      // Compute sun direction in Earth-Fixed coordinates
+      const sunPos = C.Simon1994PlanetaryPositions.computeSunPositionInEarthInertialFrame(viewer.clock.currentTime);
+      const icrfToFixed = C.Transforms.computeIcrfToFixedMatrix(viewer.clock.currentTime);
+      if (icrfToFixed) {
+        C.Matrix3.multiplyByVector(icrfToFixed, sunPos, scratchSunDir);
+        C.Cartesian3.normalize(scratchSunDir, scratchSunDir);
+      }
+
+      // Sine of solar elevation angle (-1 = nadir, 0 = horizon, +1 = zenith)
+      const sinElevation = C.Cartesian3.dot(up, scratchSunDir);
+
+      // Smooth transitions across twilight (-0.12), golden hour (0.0 to 0.25), and high noon (> 0.25)
+      const dayFactor = smoothstep(-0.08, 0.22, sinElevation);
+      const goldenFactor = smoothstep(-0.05, 0.04, sinElevation) * (1 - smoothstep(0.08, 0.32, sinElevation));
+      const noonFactor = smoothstep(0.15, 0.75, sinElevation);
+
+      // 1. Dynamic Sun Light Color & Realistic Intensity (prevents midday washout)
+      if (sinElevation < 0) {
+        C.Color.lerp(scratchNightColor, scratchWarmColor, smoothstep(-0.18, 0.0, sinElevation), scratchBlendedLight);
+      } else {
+        C.Color.lerp(scratchWarmColor, scratchDayColor, smoothstep(0.0, 0.25, sinElevation), scratchBlendedLight);
+      }
+
+      sunLight.color = scratchBlendedLight;
+      // Keep midday intensity around 1.45 instead of Cesium's overly bright default 2.0+
+      sunLight.intensity = lerp(0.18, 1.45, dayFactor) - noonFactor * 0.12;
+
+      // 2. Dynamic Aircraft Image-Based Lighting (realistic ambient fill on shaded fuselage)
+      if (aircraftModel && aircraftModel.imageBasedLighting) {
+        aircraftModel.imageBasedLighting.luminanceAtZenith = lerp(0.04, 0.24, dayFactor);
+      }
+
+      // 3. Atmosphere & Aerial Perspective Scattering
+      const sky = viewer.scene.skyAtmosphere;
+      sky.brightnessShift = lerp(-0.35, -0.06, dayFactor);
+      sky.saturationShift = lerp(-0.15, 0.14, goldenFactor) + noonFactor * 0.04;
+      sky.hueShift = goldenFactor * -0.02;
+
+      // 4. Fog & Shadow Darkness Balance
+      viewer.scene.fog.minimumBrightness = lerp(0.02, 0.11, dayFactor);
+      viewer.shadowMap.darkness = lerp(0.85, 0.58, dayFactor);
+    }
 
     // Aerodynamics & Flight Physics Step
     function stepPhysics(dt) {
@@ -880,76 +994,6 @@
       return terrainProvider;
     }
 
-    // Weather Particle Overlay
-    const weatherCanvas = $('weatherFx');
-    const wctx = weatherCanvas.getContext('2d');
-    let weatherMode = 'clear';
-    let weatherParticles = [];
-
-    function resizeWeatherCanvas() {
-      weatherCanvas.width = innerWidth * devicePixelRatio;
-      weatherCanvas.height = innerHeight * devicePixelRatio;
-      wctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-    }
-    addEventListener('resize', resizeWeatherCanvas);
-    resizeWeatherCanvas();
-
-    function setWeather(mode) {
-      weatherMode = mode;
-      const count = mode === 'rain' ? 190 : mode === 'snow' ? 110 : 0;
-      weatherParticles = Array.from({ length: count }, () => ({
-        x: Math.random() * innerWidth,
-        y: Math.random() * innerHeight,
-        z: 0.35 + Math.random() * 0.9,
-        v: mode === 'rain' ? 8 + Math.random() * 13 : 1 + Math.random() * 2,
-        r: 1 + Math.random() * 2
-      }));
-    }
-
-    $('weather').onchange = e => {
-      setWeather(e.target.value);
-      viewer.scene.fog.density = e.target.value === 'fog' ? 0.0008 : 0.00016;
-    };
-
-    function drawWeather() {
-      wctx.clearRect(0, 0, innerWidth, innerHeight);
-
-      if (weatherMode === 'rain') {
-        wctx.strokeStyle = 'rgba(185, 220, 255, 0.25)';
-        wctx.lineWidth = 1;
-        for (const p of weatherParticles) {
-          wctx.beginPath();
-          wctx.moveTo(p.x, p.y);
-          wctx.lineTo(p.x - 3 * p.z, p.y + 13 * p.z);
-          wctx.stroke();
-
-          p.x -= 3 * p.z;
-          p.y += p.v * p.z;
-          if (p.y > innerHeight) {
-            p.y = -20;
-            p.x = Math.random() * innerWidth;
-          }
-        }
-      } else if (weatherMode === 'snow') {
-        wctx.fillStyle = 'rgba(240, 249, 255, 0.65)';
-        for (const p of weatherParticles) {
-          wctx.beginPath();
-          wctx.arc(p.x, p.y, p.r * p.z, 0, Math.PI * 2);
-          wctx.fill();
-
-          p.y += p.v * p.z;
-          p.x += Math.sin(p.y * 0.012) * 0.5;
-          if (p.y > innerHeight) {
-            p.y = -5;
-            p.x = Math.random() * innerWidth;
-          }
-        }
-      }
-
-      requestAnimationFrame(drawWeather);
-    }
-    requestAnimationFrame(drawWeather);
-
     // Launch Simulator
     $('go').onclick = async () => {
       const token = $('token').value.trim();
@@ -960,6 +1004,7 @@
 
       startCoords = [16.0313, 108.20225, 352.3];
       usePhotorealistic = $('photo').checked;
+      localMinutes = parseInt($('time').value, 10);
 
       // Initialize Web Audio Engine Synthesizer
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1000,13 +1045,23 @@
 
         viewer.resolutionScale = Math.min(1, window.devicePixelRatio || 1);
 
-        // Shadows, Atmosphere & Globe Lighting
+        // Configure Realistic Physical Lighting & Filmic ACES Tone Mapping
+        sunLight = new C.SunLight({ intensity: 1.35 });
+        viewer.scene.light = sunLight;
+
         viewer.shadows = true;
         viewer.terrainShadows = C.ShadowMode.RECEIVE_ONLY;
+        viewer.shadowMap.softShadows = true;
+        viewer.shadowMap.size = 2048;
+
+        viewer.scene.highDynamicRange = true;
+        viewer.scene.postProcessStages.tonemapper = C.Tonemapper.ACES;
+        viewer.scene.postProcessStages.exposure = 0.88;
+        viewer.scene.postProcessStages.fxaa.enabled = true;
 
         viewer.scene.fog.enabled = true;
-        viewer.scene.fog.density = 0.00012;
-        viewer.scene.fog.minimumBrightness = 0.15;
+        viewer.scene.fog.density = 0.00014;
+        viewer.scene.fog.minimumBrightness = 0.08;
 
         viewer.scene.skyAtmosphere.show = true;
         viewer.scene.globe.enableLighting = true;
@@ -1015,22 +1070,20 @@
         viewer.scene.globe.nightFadeOutDistance = 10000000.0;
         viewer.scene.globe.nightFadeInDistance = 50000000.0;
 
-        // HDR & Balanced Bloom
-        viewer.scene.highDynamicRange = true;
-        viewer.scene.postProcessStages.fxaa.enabled = true;
+        // Subtle Bloom strictly for high-intensity emissive aircraft strobes
         try {
           const bloom = C.PostProcessStageLibrary.createBloomStage();
           bloom.enabled = true;
           bloom.uniforms.glowOnly = false;
-          bloom.uniforms.contrast = 102;
-          bloom.uniforms.brightness = -0.05;
+          bloom.uniforms.contrast = 115;
+          bloom.uniforms.brightness = -0.35;
           bloom.uniforms.delta = 1.0;
           bloom.uniforms.sigma = 2.0;
           bloom.uniforms.stepSize = 1.0;
           viewer.scene.postProcessStages.add(bloom);
         } catch (e) {}
 
-        viewer.clock.currentTime = C.JulianDate.fromIso8601(`2026-12-29T${$('time').value}:00Z`);
+        setLocalTimeMinutes(localMinutes);
         viewer.clock.shouldAnimate = false;
         viewer.scene.screenSpaceCameraController.enableInputs = false;
 
@@ -1045,13 +1098,13 @@
         return;
       }
 
-      // Load Airbus A320 Model with Shadows & Image-Based Lighting
+      // Load Airbus A320 Model with Shadows & Dynamic Image-Based Lighting
       try {
         aircraftModel = await C.Model.fromGltfAsync({
           url: 'a320.glb',
           shadows: C.ShadowMode.ENABLED,
           imageBasedLighting: new C.ImageBasedLighting({
-            luminanceAtZenith: 0.6
+            luminanceAtZenith: 0.2
           })
         });
         viewer.scene.primitives.add(aircraftModel);
@@ -1072,12 +1125,19 @@
       }
 
       resetFlight();
+      updateDynamicLighting();
       let lastFrameTime = performance.now();
 
       viewer.scene.preUpdate.addEventListener(() => {
         const now = performance.now();
         let dt = Math.min((now - lastFrameTime) / 1000, 0.1);
         lastFrameTime = now;
+
+        // Advance time dynamically
+        if (!paused) {
+          setLocalTimeMinutes(localMinutes + (dt / 60) * timeMultiplier);
+        }
+        updateDynamicLighting();
 
         if (frameTick++ % 4 === 0) {
           const carto = C.Cartographic.fromRadians(state.lon, state.lat);
@@ -1107,7 +1167,18 @@
       });
     };
 
-    // Keyboard & UI Event Listeners
+    // Time Controls & UI Event Listeners
+    $('timeSlider').oninput = e => {
+      setLocalTimeMinutes(parseFloat(e.target.value));
+      updateDynamicLighting();
+    };
+
+    $('timeWarp').onclick = () => {
+      timeMultiplier = timeMultiplier === 1 ? 60 : 1;
+      $('timeWarp').textContent = `${timeMultiplier}×`;
+      $('timeWarp').classList.toggle('active', timeMultiplier > 1);
+    };
+
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
       keys[e.code] = 1;
