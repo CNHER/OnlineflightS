@@ -23,6 +23,7 @@ h1{margin:0;font-weight:300;font-size:clamp(36px,7vw,76px)}
 @media(max-width:700px){#hud{bottom:210px;min-width:0;width:96vw}}
 </style></head><body>
 <div id="world"></div>
+<div style="position:fixed;right:8px;top:64px;z-index:4;font-size:11px;text-shadow:0 0 3px #000">A320 model by <a style="color:#fff" href="https://sketchfab.com/3d-models/airbus-a320-200-02470bf974e645f78f5d9385a333e9e0">Dlourine</a>, <a style="color:#fff" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified</div>
 <div id="setup">
 <h1>OnlineFlightS</h1>
 <div class="card">
@@ -32,7 +33,7 @@ h1{margin:0;font-weight:300;font-size:clamp(36px,7vw,76px)}
 <input id="token" type="password" placeholder="Cesium ion token" aria-label="Cesium ion token">
 <button id="go">Fly</button><div id="err" role="status"></div>
 </div></div>
-<div id="bar" class="ui" hidden><span><b>OnlineFlightS</b>&nbsp; VVDN Da Nang</span><button id="pause">Pause</button><button id="view">Camera</button><button id="again">Restart</button></div>
+<div id="bar" class="ui" hidden><span><b>OnlineFlightS</b>&nbsp; VVDN Da Nang</span><button id="gear">Gear up</button><button id="pause">Pause</button><button id="view">Camera</button><button id="again">Restart</button></div>
 <canvas id="hud" class="ui" width="720" height="220" hidden></canvas>
 <div id="left" class="ui" hidden><label>Throttle<input id="thr" type="range" min="0" max="100" value="0" style="width:100%;padding:0"></label>
 <button data-k="KeyQ">◀ Yaw</button><button data-k="KeyE">Yaw ▶</button></div>
@@ -41,8 +42,8 @@ h1{margin:0;font-weight:300;font-size:clamp(36px,7vw,76px)}
 const C=Cesium,$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),RAD=Math.PI/180;
 try{$('token').value=localStorage.ion||''}catch(e){}
 const K={},stick={x:0,y:0};
-let viewer,S,start,photo,view=0,paused=false,parts,prop,ac,osc,gain,spin=0,groundH,tick=0;
-function reset(){const[lat,lon,h]=start;S={lat:lat*RAD,lon:lon*RAD,alt:0,h:h*RAD,p:0,r:0,v:[0,0,0],q:0,pr:0,yr:0,thr:0,air:false,ready:false,msg:''};groundH=undefined;$('thr').value=0}
+let viewer,S,start,photo,view=0,paused=false,ac,osc,gain,spin=0,groundH,tick=0;
+function reset(){gearDown=true;gearUp=0;const[lat,lon,h]=start;S={lat:lat*RAD,lon:lon*RAD,alt:0,h:h*RAD,p:0,r:0,v:[0,0,0],q:0,pr:0,yr:0,thr:0,air:false,ready:false,msg:''};groundH=undefined;$('thr').value=0}
 const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 function axes(){const{h,p,r}=S,f=[Math.sin(h)*Math.cos(p),Math.cos(h)*Math.cos(p),Math.sin(p)],r0=[Math.cos(h),-Math.sin(h),0],u0=[r0[1]*f[2]-r0[2]*f[1],r0[2]*f[0]-r0[0]*f[2],r0[0]*f[1]-r0[1]*f[0]];
 return{f,r0,u0,rt:add(r0.map(v=>v*Math.cos(r)),u0,-Math.sin(r)),up:add(u0.map(v=>v*Math.cos(r)),r0,Math.sin(r))}}
@@ -52,46 +53,56 @@ if(k('ShiftLeft')||k('ShiftRight'))$('thr').value=+$('thr').value+1;
 if(k('KeyX'))$('thr').value=+$('thr').value-1;
 S.thr=$('thr').value/100;
 if(groundH===undefined||S.msg)return;
-if(!S.ready){S.alt=groundH+1.6;S.ready=S.thr>0;return}
+if(!S.ready){S.alt=groundH+3.4;S.ready=S.thr>0;return}
 const{f,rt,up}=axes(),u=dot(S.v,f),w=dot(S.v,up),s=dot(S.v,rt),V=Math.hypot(...S.v);
 const al=V>3?Math.atan2(-w,Math.max(u,.1)):0,be=V>3?Math.atan2(s,Math.max(u,.1)):0;
 const b=clamp((Math.abs(al)-.28)/.12,0,1),CL=(.32+5*al)*(1-b)+Math.sin(2*al)*.9*b;
-const agl=S.alt-groundH,g=(16*Math.max(agl-.3,.3)/11)**2,CD=.028+CL*CL/18.6*g/(1+g)+b*1.2*Math.sin(al)**2+.3*be*be;
-const Q=.6*V*V*16;let F=f.map(v=>v*S.thr*4500*clamp(1-V/140,0,1));
+const agl=S.alt-groundH-2,g=(16*Math.max(agl-.3,.3)/11)**2,CD=.028+(gearDown?.015:0)+CL*CL/18.6*g/(1+g)+b*1.2*Math.sin(al)**2+.3*be*be;
+const Q=.162*V*V*16;let F=f.map(v=>v*S.thr*3500*clamp(1-V/400,0,1));
 if(V>1){const l=add(up.map(v=>v*u),f,-w),n=Math.hypot(...l)||1;F=add(add(add(F,l,Q*CL/n),S.v,-Q*CD/V),rt,-Q*be*.9)}
 F[2]-=10791;
-const stall=S.air&&Math.abs(al)>.28,ef=clamp(V/40,0,1.3);
+const stall=S.air&&Math.abs(al)>.28,ef=clamp(V/75,0,1.3);
 const inY=clamp(stick.y+k('KeyS')-k('KeyW'),-1,1),inX=clamp(stick.x+k('KeyD')-k('KeyA'),-1,1),yaw=k('KeyE')-k('KeyQ'),t=Math.min(1,dt*4);
-S.q+=(inY*.65*ef-(al-.04)*2*ef-(stall?.7:0)-S.q)*t;
-S.pr+=(inX*1.7*ef-S.pr)*t;
-S.yr+=((yaw*.5+be*2-inX*.15)*ef-S.yr)*t;
+S.q+=(inY*.3*ef-(al-.04)*1.2*ef-(stall?.7:0)-S.q)*t;
+S.pr+=(inX*.7*ef-S.pr)*t;
+S.yr+=((yaw*.2+be*1.5-inX*.05)*ef-S.yr)*t;
 const c=Math.cos(S.r),sn=Math.sin(S.r),turn=S.q*sn+S.yr*c;
 S.p=clamp(S.p+(S.q*c-S.yr*sn)*dt,-1.45,1.45);
 S.h+=turn/Math.cos(S.p)*dt;S.r+=(S.pr+Math.tan(S.p)*turn)*dt;
 S.v=add(S.v,F,dt/1100);
-const depth=groundH+1.6-S.alt;
+const depth=groundH+3.4-S.alt;
 if(depth>0){
-if(S.air&&(S.v[2]<-5||Math.abs(S.r)>.35||S.p<-.15)||depth>4)S.msg='Crashed. Tap Restart.';
-S.alt=groundH+1.6;S.v[2]=Math.max(S.v[2],0);S.air=false;
-S.r*=.9;S.p=clamp(S.p,0,.25);S.h+=(yaw+inX)*.4*clamp(V/12,0,1)*dt;
+if(S.air&&(S.v[2]<-5||Math.abs(S.r)>.35||S.p<-.15)||depth>6||gearUp>.1)S.msg='Crashed. Tap Restart.';
+S.alt=groundH+3.4;S.v[2]=Math.max(S.v[2],0);S.air=false;
+S.r*=.9;S.p=clamp(S.p,0,.2);S.h+=(yaw+inX)*.4*clamp(V/12,0,1)*dt;
 const along=dot(S.v,[Math.sin(S.h),Math.cos(S.h),0])*(S.thr<.05?.995:.9998);
 S.v=[Math.sin(S.h)*along,Math.cos(S.h)*along,S.v[2]];
 }else if(depth<-.5)S.air=true;
 S.lat+=S.v[1]*dt/6371000;S.lon+=S.v[0]*dt/(6371000*Math.cos(S.lat));S.alt+=S.v[2]*dt;S.stall=stall;
 }
-function box(x,y,z,dx,dy,dz,color){return new C.GeometryInstance({geometry:C.BoxGeometry.fromDimensions({dimensions:new C.Cartesian3(x,y,z),vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT}),modelMatrix:C.Matrix4.fromTranslation(new C.Cartesian3(dx,dy,dz)),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(color)}})}
-const prim=list=>viewer.scene.primitives.add(new C.Primitive({geometryInstances:list,appearance:new C.PerInstanceColorAppearance({closed:true}),asynchronous:false}));
+let model,lights,gearDown=true,gearUp=0;
+function toggleGear(){if(S&&S.air){gearDown=!gearDown;$('gear').textContent=gearDown?'Gear up':'Gear down'}}
+function animate(){
+if(!model.ready)return;
+const rot=(name,fn,angle)=>{const n=model.getNode(name);n.matrix=C.Matrix4.multiply(n.originalMatrix,C.Matrix4.fromRotationTranslation(fn(angle)),new C.Matrix4());return n};
+rot('gearN',C.Matrix3.fromRotationZ,-1.6*gearUp).show=gearUp<.99;
+rot('gearL',C.Matrix3.fromRotationX,1.5*gearUp).show=gearUp<.99;
+rot('gearR',C.Matrix3.fromRotationX,-1.5*gearUp).show=gearUp<.99;
+rot('fanL',C.Matrix3.fromRotationX,spin);rot('fanR',C.Matrix3.fromRotationX,spin);
+}
+// forward, left, up (metres), colour, flash period, lit fraction
+const LAMPS=[[-5.4,17.1,1.3,'RED',0,1],[-5.4,-17.1,1.3,'LIME',0,1],[-20.3,0,1.5,'WHITE',0,1],[2,0,2.7,'RED',1200,.12],[2,0,-1.7,'RED',1200,.12],[-5.6,17.1,1.3,'WHITE',1500,.06],[-5.6,-17.1,1.3,'WHITE',1500,.06]];
 function render(){
 const pos=C.Cartesian3.fromRadians(S.lon,S.lat,S.alt),enu=C.Transforms.eastNorthUpToFixedFrame(pos);
 const W=a=>C.Matrix4.multiplyByPointAsVector(enu,new C.Cartesian3(...a),new C.Cartesian3());
 const{f,rt,up,r0,u0}=axes(),R=W(rt),F=W(f),U=W(up);
 const M=new C.Matrix4(R.x,F.x,U.x,pos.x, R.y,F.y,U.y,pos.y, R.z,F.z,U.z,pos.z, 0,0,0,1);
-parts.modelMatrix=M;spin+=S.thr*1.3+.25;
-const P=C.Matrix4.fromRotationTranslation(C.Matrix3.fromRotationY(spin),new C.Cartesian3(0,3.7,0));
-prop.modelMatrix=C.Matrix4.multiply(M,P,new C.Matrix4());
-parts.show=prop.show=!view;
-const off=view?add(f.map(v=>v*.8),up,1.1):add(f.map(v=>v*-22),u0,6);
-viewer.camera.setView({destination:C.Cartesian3.add(pos,W(off),new C.Cartesian3()),orientation:{direction:view?F:W(add(f,u0,-.22)),up:view?U:W(u0)}});
+model.modelMatrix=C.Matrix4.multiply(M,new C.Matrix4(0,-1,0,0, 1,0,0,0, 0,0,1,0, 0,0,0,1),new C.Matrix4());
+model.show=!view;
+LAMPS.forEach(([x,y,z,,period,on],i)=>{const l=lights.get(i);l.position=C.Matrix4.multiplyByPoint(M,new C.Cartesian3(-y,x,z),new C.Cartesian3());l.show=!view&&(!period||performance.now()%period<period*on)});
+animate();
+const off=view?add(f.map(v=>v*15),up,1.4):add(f.map(v=>v*-70),u0,16);
+viewer.camera.setView({destination:C.Cartesian3.add(pos,W(off),new C.Cartesian3()),orientation:{direction:view?F:W(add(f,u0,-.2)),up:view?U:W(u0)}});
 }
 function hud(){
 const g=$('hud').getContext('2d'),kt=Math.hypot(...S.v)*1.944,ft=S.alt*3.281,hd=(S.h/RAD%360+360)%360;
@@ -114,7 +125,7 @@ $('go').onclick=async()=>{
 const token=$('token').value.trim();
 if(!token){$('err').textContent='Paste your Cesium ion token first.';return}
 start=[16.0313,108.20225,352.3];photo=$('photo').checked;
-ac=new(window.AudioContext||window.webkitAudioContext)();osc=ac.createOscillator();gain=ac.createGain();osc.type='sawtooth';gain.gain.value=.04;const lp=ac.createBiquadFilter();lp.frequency.value=400;osc.connect(lp).connect(gain).connect(ac.destination);osc.start();
+ac=new(window.AudioContext||window.webkitAudioContext)();osc=ac.createOscillator();gain=ac.createGain();osc.type='sawtooth';gain.gain.value=.04;const lp=ac.createBiquadFilter();lp.frequency.value=700;osc.connect(lp).connect(gain).connect(ac.destination);osc.start();
 $('go').disabled=true;$('err').textContent='Loading the world…';
 try{
 C.Ion.defaultAccessToken=token;
@@ -126,25 +137,27 @@ if(photo){viewer.scene.primitives.add(await C.createGooglePhotorealistic3DTilese
 else viewer.scene.primitives.add(await C.createOsmBuildingsAsync());
 }catch(e){$('err').textContent='Could not load. Check the token and connection, then reload. '+e.message;return}
 try{localStorage.ion=token}catch(e){}
-const red=C.Color.FIREBRICK,white=C.Color.WHITESMOKE;
-parts=prim([box(1.3,6,1.3,0,.3,0,white),box(11,1.5,.18,0,.5,.8,white),box(4,.9,.12,0,-3,.2,white),box(.12,1,1.6,0,-3,1,red),box(1.1,.8,1.1,0,3.2,0,red),box(2.8,.5,.5,0,.5,-1.2,C.Color.DARKSLATEGRAY)]);
-prop=prim([box(2.4,.08,.18,0,0,0,C.Color.BLACK)]);
+try{model=await C.Model.fromGltfAsync({url:'a320.glb'});viewer.scene.primitives.add(model)}
+catch(e){$('err').textContent='Could not load a320.glb. Upload it next to index.html, then reload.';return}
+lights=viewer.scene.primitives.add(new C.PointPrimitiveCollection());for(const l of LAMPS)lights.add({color:C.Color[l[3]],pixelSize:6});
 $('setup').hidden=true;for(const id of['bar','hud','left','stick'])$(id).hidden=false;
 reset();let last=performance.now();
 viewer.scene.preUpdate.addEventListener(()=>{
 const now=performance.now();let dt=Math.min((now-last)/1000,.1);last=now;
 if(tick++%4==0){const c=C.Cartographic.fromRadians(S.lon,S.lat);
-const h=photo?(viewer.scene.sampleHeightSupported?viewer.scene.sampleHeight(c,[parts,prop]):undefined):viewer.scene.globe.getHeight(c);
+const h=photo?(viewer.scene.sampleHeightSupported?viewer.scene.sampleHeight(c,[model,lights]):undefined):viewer.scene.globe.getHeight(c);
 if(h!==undefined)groundH=h}
 for(;!paused&&dt>0;dt-=1/60)step(Math.min(dt,1/60));
-render();hud();osc.frequency.value=25+S.thr*65;gain.gain.value=paused||S.msg?0:.03+S.thr*.04;
+if(!paused){spin+=S.thr*.6+.08;gearUp=clamp(gearUp+(gearDown?-1:1)*.008,0,1)}
+render();hud();osc.frequency.value=60+S.thr*160;gain.gain.value=paused||S.msg?0:.03+S.thr*.04;
 });
 };
-addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.target.type!='range')return;K[e.code]=1;if(e.code=='KeyC')view^=1;if(viewer)e.preventDefault()});
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.target.type!='range')return;K[e.code]=1;if(e.code=='KeyC')view^=1;if(e.code=='KeyG'&&!e.repeat)toggleGear();if(viewer)e.preventDefault()});
 addEventListener('keyup',e=>K[e.code]=0);
 document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>K[b.dataset.k]=1;b.onpointerup=b.onpointercancel=b.onpointerleave=()=>K[b.dataset.k]=0});
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
-$('view').onclick=()=>view^=1;$('again').onclick=()=>reset();
+$('gear').onclick=toggleGear;
+$('view').onclick=()=>view^=1;$('again').onclick=()=>{reset();$('gear').textContent='Gear up'};
 const pad=$('stick');
 function move(e){const r=pad.getBoundingClientRect();stick.x=clamp((e.clientX-r.left)/75-1,-1,1);stick.y=clamp((e.clientY-r.top)/75-1,-1,1);$('knob').style.transform=`translate(${stick.x*50}px,${stick.y*50}px)`}
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);move(e)};
