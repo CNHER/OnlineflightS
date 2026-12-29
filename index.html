@@ -194,11 +194,11 @@ C.Ion.defaultAccessToken=token;
 await C.IonResource.fromAssetId(1);
 const off={animation:false,timeline:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false};
 viewer=new C.Viewer('world',{...off,terrainProvider:await levelAirfield(await C.createWorldTerrainAsync())});
-viewer.resolutionScale=Math.min(1.25,window.devicePixelRatio||1);
-viewer.scene.fog.enabled=true;viewer.scene.fog.density=0.00016;viewer.scene.fog.minimumBrightness=.12;
+viewer.resolutionScale=Math.min(1,window.devicePixelRatio||1);
+viewer.scene.fog.enabled=true;viewer.scene.fog.density=0.00012;viewer.scene.fog.minimumBrightness=.055;
 viewer.scene.skyAtmosphere.show=true;viewer.scene.globe.enableLighting=true;
 viewer.scene.postProcessStages.fxaa.enabled=true;
-try{const bloom=C.PostProcessStageLibrary.createBloomStage();bloom.enabled=true;bloom.uniforms.glowOnly=false;bloom.uniforms.contrast=128;bloom.uniforms.brightness=0.18;viewer.scene.postProcessStages.add(bloom)}catch(e){}
+try{const bloom=C.PostProcessStageLibrary.createBloomStage();bloom.enabled=true;bloom.uniforms.glowOnly=false;bloom.uniforms.contrast=112;bloom.uniforms.brightness=-0.22;bloom.uniforms.delta=1.0;bloom.uniforms.sigma=2.0;bloom.uniforms.stepSize=1.0;viewer.scene.postProcessStages.add(bloom)}catch(e){}
 viewer.clock.currentTime=C.JulianDate.fromIso8601('2026-12-29T'+$('time').value+':00Z');viewer.clock.shouldAnimate=false;viewer.scene.globe.enableLighting=true;viewer.scene.screenSpaceCameraController.enableInputs=false;
 if(photo){viewer.scene.primitives.add(await C.createGooglePhotorealistic3DTileset());viewer.scene.globe.show=false}
 else viewer.scene.primitives.add(await C.createOsmBuildingsAsync());
