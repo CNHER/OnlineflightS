@@ -5,42 +5,76 @@
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/Cesium.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/Widgets/widgets.css">
 <style>
-html,body,#world{margin:0;width:100%;height:100%;overflow:hidden;background:#06101c;font:15px "Avenir Next",system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
+:root{color-scheme:dark;--glass:rgba(7,17,31,.72);--line:rgba(177,218,255,.2);--cyan:#67d7ff;--muted:#9db4c8}
+*{box-sizing:border-box}
+html,body,#world{margin:0;width:100%;height:100%;overflow:hidden;background:#06101c;font:14px Inter,"Avenir Next",system-ui,sans-serif;color:#f4f8fc;user-select:none}
 [hidden]{display:none!important}
-input,select,button{font:inherit;color:#fff;background:#ffffff14;border:1px solid #fff3;border-radius:4px;padding:10px 14px}
-option{color:#000}button:focus-visible{outline:2px solid #39c6ff}
-#setup{position:fixed;inset:0;z-index:3;overflow:auto;box-sizing:border-box;padding:max(28px,env(safe-area-inset-top)) 6vw;display:flex;flex-direction:column;justify-content:space-between;gap:24px;background:linear-gradient(165deg,#0a1d33,#1c5688 55%,#e0a46c)}
-h1{margin:0;font-weight:300;font-size:clamp(36px,7vw,76px)}
-.card{width:min(420px,100%);display:grid;gap:12px;padding:22px;background:#04101ecc;border-top:3px solid #39c6ff}
-.card label{display:flex;justify-content:space-between;align-items:center}
-#go{background:#0a84d6;border:0;font-size:22px;padding:14px}
+button,input,select{font:inherit;color:inherit}
+button,select,input{background:rgba(255,255,255,.075);border:1px solid var(--line);border-radius:10px;padding:9px 12px;backdrop-filter:blur(14px)}
+button{cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+button:hover{background:rgba(103,215,255,.17);border-color:rgba(103,215,255,.65)}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+option{color:#102033}
+#setup{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:max(32px,env(safe-area-inset-top)) max(6vw,24px) 34px;background:linear-gradient(115deg,rgba(3,12,24,.96),rgba(5,31,54,.68) 52%,rgba(4,14,26,.32)),url('https://images.unsplash.com/photo-1506947411487-a56738267384?auto=format&fit=crop&w=2000&q=85') center/cover}
+.brand{display:flex;align-items:center;gap:14px}.brand-mark{width:42px;height:42px;border:1px solid #6ddcff88;border-radius:13px;display:grid;place-items:center;color:var(--cyan);font-size:20px;background:#071a2acc;box-shadow:0 0 35px #36bfff30}
+h1{margin:0;font-size:clamp(40px,7vw,76px);font-weight:650;letter-spacing:-.065em;line-height:1}
+.kicker{color:var(--cyan);font-size:11px;font-weight:750;letter-spacing:.22em;text-transform:uppercase;margin-bottom:14px}
+.lead{max-width:480px;color:#c1d3e2;line-height:1.65;font-size:15px;margin-top:18px}
+.card{width:min(430px,100%);display:grid;gap:15px;padding:23px;background:rgba(4,15,28,.78);border:1px solid #a7d9ff35;border-radius:20px;box-shadow:0 24px 90px #0007;backdrop-filter:blur(24px)}
+.card h2{font-size:17px;margin:0}.card p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.card label{display:flex;justify-content:space-between;align-items:center;gap:14px;color:#d8e5f0}
+.card select{min-width:145px}.card input[type=password]{width:100%}
+#go{background:linear-gradient(110deg,#087bbd,#21b9e8);border:0;font-weight:750;letter-spacing:.04em;padding:14px;font-size:15px;box-shadow:0 8px 28px #00a9ef35}
+#go:hover{filter:brightness(1.12)}
+#err{color:#ffbd8b;font-size:12px;overflow-wrap:anywhere}
 .ui{position:fixed;z-index:2;touch-action:none}
-#bar{left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:max(8px,env(safe-area-inset-top)) 14px 8px;background:#04101ecc}#bar span{margin-right:auto}
-#hud{left:50%;bottom:env(safe-area-inset-bottom,0px);transform:translateX(-50%);width:min(620px,calc(100vw - 390px));min-width:300px;pointer-events:none}
-#stick{right:20px;bottom:40px;width:150px;height:150px;border-radius:50%;background:#04101e88;border:2px solid #39c6ff}
-#knob{position:absolute;left:50px;top:50px;width:50px;height:50px;border-radius:50%;background:#fffd;pointer-events:none}
-#left{left:16px;bottom:40px;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:160px}#left label{grid-column:1/3}#left button{background:#04101ecc;touch-action:none}
-@media(max-width:700px){#hud{bottom:210px;min-width:0;width:96vw}}
+#bar{left:14px;right:14px;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--glass);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px #0003;backdrop-filter:blur(22px)}
+#bar .brand-mini{margin-right:auto;display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}
+#bar .dot{width:8px;height:8px;border-radius:50%;background:#65e6a8;box-shadow:0 0 12px #65e6a8}
+#bar button{font-size:12px;padding:8px 11px}
+#weather{max-width:125px}
+#hud{left:50%;bottom:16px;transform:translateX(-50%);width:min(620px,calc(100vw - 390px));min-width:300px;pointer-events:none;filter:drop-shadow(0 8px 20px #0008)}
+#stick{right:22px;bottom:34px;width:142px;height:142px;border-radius:50%;background:radial-gradient(circle,#173e5a88,#04101eaa);border:1px solid #76dfff99;box-shadow:inset 0 0 25px #45bfff25,0 10px 35px #0005;touch-action:none}
+#knob{position:absolute;left:46px;top:46px;width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,#fff,#a8d7eb);box-shadow:0 4px 18px #0008;pointer-events:none}
+#left{left:18px;bottom:30px;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:174px;padding:13px;background:var(--glass);border:1px solid var(--line);border-radius:15px;backdrop-filter:blur(18px)}
+#left label{grid-column:1/3;color:#c6d7e5;font-size:11px;text-transform:uppercase;letter-spacing:.12em}
+#left input{display:block;width:100%;padding:0;margin-top:9px;accent-color:#55cfff}
+#left button{font-size:12px}
+#weatherFx{position:fixed;inset:0;z-index:1;pointer-events:none}
+.credit{position:fixed;right:18px;bottom:10px;z-index:2;font-size:10px;color:#d2e0ed99;text-shadow:0 1px 4px #000}
+.credit a{color:#b8eaff}
+@media(max-width:760px){#bar{left:8px;right:8px;flex-wrap:wrap}#bar .brand-mini{width:100%;margin-bottom:3px}#bar button{flex:1}#weather{max-width:none}#hud{bottom:196px;width:96vw;min-width:0}#stick{width:116px;height:116px;right:14px;bottom:24px}#knob{left:37px;top:37px;width:40px;height:40px}#left{left:10px;bottom:20px;width:150px;padding:9px}#setup{padding:26px 20px}.lead{font-size:13px}}
 </style></head><body>
 <div id="world"></div>
-<div style="position:fixed;right:8px;top:64px;z-index:4;font-size:11px;text-shadow:0 0 3px #000">A320 model by <a style="color:#fff" href="https://sketchfab.com/3d-models/airbus-a320-200-02470bf974e645f78f5d9385a333e9e0">Dlourine</a>, <a style="color:#fff" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified</div>
+<div class="credit">A320 model by <a href="https://sketchfab.com/3d-models/airbus-a320-200-02470bf974e645f78f5d9385a333e9e0">Dlourine</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified</div>
 <div id="setup">
-<h1>OnlineFlightS</h1>
-<div class="card">
-<div><b style="font-size:20px">Da Nang International Airport</b><br>VVDN, runway 35R, ready for takeoff</div>
-<label>Time of day <select id="time"><option value="01:00">Morning</option><option value="05:00" selected>Midday</option><option value="10:30">Sunset</option></select></label>
-<label>Photorealistic 3D <input id="photo" type="checkbox"></label>
-<input id="token" type="password" placeholder="Cesium ion token" aria-label="Cesium ion token">
-<button id="go">Fly</button><div id="err" role="status"></div>
-</div></div>
-<div id="bar" class="ui" hidden><span><b>OnlineFlightS</b>&nbsp; VVDN Da Nang</span><button id="gear">Gear up</button><button id="pause">Pause</button><button id="view">Camera</button><button id="again">Restart</button></div>
+  <div>
+    <div class="brand"><div class="brand-mark">✈</div><div class="kicker" style="margin:0">FLIGHT SIMULATOR · VVDN</div></div>
+    <div style="margin-top:clamp(38px,9vh,90px)"><div class="kicker">Explore the skies of Central Vietnam</div><h1>OnlineFlightS<span style="color:var(--cyan)">.</span></h1><div class="lead">Take the controls at Da Nang International Airport. A focused flight experience with live atmospheric lighting, immersive weather and a refined cockpit HUD.</div></div>
+  </div>
+  <div class="card">
+    <div><h2>Da Nang International Airport</h2><p>VVDN · Runway 35R · Ready for departure</p></div>
+    <label>Time of day <select id="time"><option value="01:00">Morning</option><option value="05:00" selected>Midday</option><option value="10:30">Sunset</option></select></label>
+    <label>Photorealistic 3D <input id="photo" type="checkbox"></label>
+    <input id="token" type="password" placeholder="Paste Cesium ion access token" aria-label="Cesium ion access token" autocomplete="off">
+    <button id="go">START FLIGHT&nbsp; ↗</button><div id="err" role="status"></div>
+    <p>Your token is used for this session only and is not saved by this page.</p>
+  </div>
+</div>
+<div id="bar" class="ui" hidden>
+  <div class="brand-mini"><i class="dot"></i><span>ONLINEFLIGHTS</span><span style="color:var(--muted);font-weight:500">/ VVDN</span></div>
+  <select id="weather" aria-label="Weather"><option value="clear">Clear skies</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option></select>
+  <button id="gear">Gear up</button><button id="pause">Pause</button><button id="view">Camera</button><button id="again">Restart</button>
+</div>
+<canvas id="weatherFx"></canvas>
 <canvas id="hud" class="ui" width="720" height="220" hidden></canvas>
 <div id="left" class="ui" hidden><label>Throttle<input id="thr" type="range" min="0" max="100" value="0" style="width:100%;padding:0"></label>
 <button data-k="KeyQ">◀ Yaw</button><button data-k="KeyE">Yaw ▶</button></div>
 <div id="stick" class="ui" hidden><div id="knob"></div></div>
 <script>
 const C=Cesium,$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),RAD=Math.PI/180;
-try{$('token').value=localStorage.ion||''}catch(e){}
+
 const K={},stick={x:0,y:0};
 let viewer,S,start,photo,view=0,paused=false,ac,osc,gain,spin=0,groundH,tick=0;
 function reset(){gearDown=true;gearUp=0;const[lat,lon,h]=start;S={lat:lat*RAD,lon:lon*RAD,alt:0,h:h*RAD,p:0,r:0,v:[0,0,0],q:0,pr:0,yr:0,thr:0,air:false,ready:false,msg:''};groundH=undefined;$('thr').value=0}
@@ -139,6 +173,16 @@ const d=Math.hypot(Math.max(area.west-lon,0,lon-area.east),Math.max(area.south-l
 const v=data.interpolateHeight(rect,lon,lat)??flat;h[j*N+i]=v+(flat-v)*w}
 return new C.HeightmapTerrainData({buffer:h,width:N,height:N,childTileMask:data._childTileMask??15,waterMask:data.waterMask})})};
 return base}
+
+// Lightweight atmospheric weather overlay; visual-only, with no impact on flight physics.
+const weatherCanvas=$('weatherFx'),wctx=weatherCanvas.getContext('2d');
+let weatherMode='clear',weatherParticles=[];
+function resizeWeather(){weatherCanvas.width=innerWidth*devicePixelRatio;weatherCanvas.height=innerHeight*devicePixelRatio;wctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+addEventListener('resize',resizeWeather);resizeWeather();
+function setWeather(mode){weatherMode=mode;const count=mode==='rain'?190:mode==='snow'?110:0;weatherParticles=Array.from({length:count},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,z:.35+Math.random()*.9,v:mode==='rain'?8+Math.random()*13:1+Math.random()*2,r:1+Math.random()*2}))}
+$('weather').onchange=e=>{setWeather(e.target.value);viewer.scene.fog.density=e.target.value==='fog'?.0008:.00016};
+function drawWeather(){wctx.clearRect(0,0,innerWidth,innerHeight);if(weatherMode==='rain'){wctx.strokeStyle='rgba(185,220,255,.25)';wctx.lineWidth=1;for(const p of weatherParticles){wctx.beginPath();wctx.moveTo(p.x,p.y);wctx.lineTo(p.x-3*p.z,p.y+13*p.z);wctx.stroke();p.x-=3*p.z;p.y+=p.v*p.z;if(p.y>innerHeight){p.y=-20;p.x=Math.random()*innerWidth}}}else if(weatherMode==='snow'){wctx.fillStyle='rgba(240,249,255,.65)';for(const p of weatherParticles){wctx.beginPath();wctx.arc(p.x,p.y,p.r*p.z,0,Math.PI*2);wctx.fill();p.y+=p.v*p.z;p.x+=Math.sin(p.y*.012)*.5;if(p.y>innerHeight){p.y=-5;p.x=Math.random()*innerWidth}}}requestAnimationFrame(drawWeather)}
+requestAnimationFrame(drawWeather);
 $('go').onclick=async()=>{
 const token=$('token').value.trim();
 if(!token){$('err').textContent='Paste your Cesium ion token first.';return}
@@ -150,11 +194,16 @@ C.Ion.defaultAccessToken=token;
 await C.IonResource.fromAssetId(1);
 const off={animation:false,timeline:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false};
 viewer=new C.Viewer('world',{...off,terrainProvider:await levelAirfield(await C.createWorldTerrainAsync())});
-viewer.resolutionScale=.9;viewer.clock.currentTime=C.JulianDate.fromIso8601('2026-12-29T'+$('time').value+':00Z');viewer.clock.shouldAnimate=false;viewer.scene.globe.enableLighting=true;viewer.scene.screenSpaceCameraController.enableInputs=false;
+viewer.resolutionScale=Math.min(1.25,window.devicePixelRatio||1);
+viewer.scene.fog.enabled=true;viewer.scene.fog.density=0.00016;viewer.scene.fog.minimumBrightness=.12;
+viewer.scene.skyAtmosphere.show=true;viewer.scene.globe.enableLighting=true;
+viewer.scene.postProcessStages.fxaa.enabled=true;
+try{const bloom=C.PostProcessStageLibrary.createBloomStage();bloom.enabled=true;bloom.uniforms.glowOnly=false;bloom.uniforms.contrast=128;bloom.uniforms.brightness=0.18;viewer.scene.postProcessStages.add(bloom)}catch(e){}
+viewer.clock.currentTime=C.JulianDate.fromIso8601('2026-12-29T'+$('time').value+':00Z');viewer.clock.shouldAnimate=false;viewer.scene.globe.enableLighting=true;viewer.scene.screenSpaceCameraController.enableInputs=false;
 if(photo){viewer.scene.primitives.add(await C.createGooglePhotorealistic3DTileset());viewer.scene.globe.show=false}
 else viewer.scene.primitives.add(await C.createOsmBuildingsAsync());
 }catch(e){$('err').textContent='Could not load. Check the token and connection, then reload. '+e.message;return}
-try{localStorage.ion=token}catch(e){}
+
 try{model=await C.Model.fromGltfAsync({url:'a320.glb'});viewer.scene.primitives.add(model)}
 catch(e){$('err').textContent='Could not load a320.glb. Upload it next to index.html, then reload.';return}
 lights=viewer.scene.primitives.add(new C.PointPrimitiveCollection());for(const l of LAMPS)lights.add({color:C.Color[l[3]],pixelSize:6});
