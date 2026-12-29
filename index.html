@@ -661,7 +661,6 @@
       }
 
       sunLight.color = scratchBlendedLight;
-      // Keep midday intensity around 1.45 instead of Cesium's overly bright default 2.0+
       sunLight.intensity = lerp(0.18, 1.45, dayFactor) - noonFactor * 0.12;
 
       // 2. Dynamic Aircraft Image-Based Lighting (realistic ambient fill on shaded fuselage)
