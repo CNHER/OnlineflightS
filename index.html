@@ -1,233 +1,1165 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>OnlineFlightS</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<script>window.CESIUM_BASE_URL='https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/'</script>
-<script src="https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/Cesium.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/Widgets/widgets.css">
-<style>
-:root{color-scheme:dark;--glass:rgba(7,17,31,.72);--line:rgba(177,218,255,.2);--cyan:#67d7ff;--muted:#9db4c8}
-*{box-sizing:border-box}
-html,body,#world{margin:0;width:100%;height:100%;overflow:hidden;background:#06101c;font:14px Inter,"Avenir Next",system-ui,sans-serif;color:#f4f8fc;user-select:none}
-[hidden]{display:none!important}
-button,input,select{font:inherit;color:inherit}
-button,select,input{background:rgba(255,255,255,.075);border:1px solid var(--line);border-radius:10px;padding:9px 12px;backdrop-filter:blur(14px)}
-button{cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
-button:hover{background:rgba(103,215,255,.17);border-color:rgba(103,215,255,.65)}
-button:active{transform:scale(.97)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
-option{color:#102033}
-#setup{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:max(32px,env(safe-area-inset-top)) max(6vw,24px) 34px;background:linear-gradient(115deg,rgba(3,12,24,.96),rgba(5,31,54,.68) 52%,rgba(4,14,26,.32)),url('https://images.unsplash.com/photo-1506947411487-a56738267384?auto=format&fit=crop&w=2000&q=85') center/cover}
-.brand{display:flex;align-items:center;gap:14px}.brand-mark{width:42px;height:42px;border:1px solid #6ddcff88;border-radius:13px;display:grid;place-items:center;color:var(--cyan);font-size:20px;background:#071a2acc;box-shadow:0 0 35px #36bfff30}
-h1{margin:0;font-size:clamp(40px,7vw,76px);font-weight:650;letter-spacing:-.065em;line-height:1}
-.kicker{color:var(--cyan);font-size:11px;font-weight:750;letter-spacing:.22em;text-transform:uppercase;margin-bottom:14px}
-.lead{max-width:480px;color:#c1d3e2;line-height:1.65;font-size:15px;margin-top:18px}
-.card{width:min(430px,100%);display:grid;gap:15px;padding:23px;background:rgba(4,15,28,.78);border:1px solid #a7d9ff35;border-radius:20px;box-shadow:0 24px 90px #0007;backdrop-filter:blur(24px)}
-.card h2{font-size:17px;margin:0}.card p{margin:4px 0 0;color:var(--muted);font-size:12px}
-.card label{display:flex;justify-content:space-between;align-items:center;gap:14px;color:#d8e5f0}
-.card select{min-width:145px}.card input[type=password]{width:100%}
-#go{background:linear-gradient(110deg,#087bbd,#21b9e8);border:0;font-weight:750;letter-spacing:.04em;padding:14px;font-size:15px;box-shadow:0 8px 28px #00a9ef35}
-#go:hover{filter:brightness(1.12)}
-#err{color:#ffbd8b;font-size:12px;overflow-wrap:anywhere}
-.ui{position:fixed;z-index:2;touch-action:none}
-#bar{left:14px;right:14px;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--glass);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px #0003;backdrop-filter:blur(22px)}
-#bar .brand-mini{margin-right:auto;display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}
-#bar .dot{width:8px;height:8px;border-radius:50%;background:#65e6a8;box-shadow:0 0 12px #65e6a8}
-#bar button{font-size:12px;padding:8px 11px}
-#weather{max-width:125px}
-#hud{left:50%;bottom:16px;transform:translateX(-50%);width:min(620px,calc(100vw - 390px));min-width:300px;pointer-events:none;filter:drop-shadow(0 8px 20px #0008)}
-#stick{right:22px;bottom:34px;width:142px;height:142px;border-radius:50%;background:radial-gradient(circle,#173e5a88,#04101eaa);border:1px solid #76dfff99;box-shadow:inset 0 0 25px #45bfff25,0 10px 35px #0005;touch-action:none}
-#knob{position:absolute;left:46px;top:46px;width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,#fff,#a8d7eb);box-shadow:0 4px 18px #0008;pointer-events:none}
-#left{left:18px;bottom:30px;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:174px;padding:13px;background:var(--glass);border:1px solid var(--line);border-radius:15px;backdrop-filter:blur(18px)}
-#left label{grid-column:1/3;color:#c6d7e5;font-size:11px;text-transform:uppercase;letter-spacing:.12em}
-#left input{display:block;width:100%;padding:0;margin-top:9px;accent-color:#55cfff}
-#left button{font-size:12px}
-#weatherFx{position:fixed;inset:0;z-index:1;pointer-events:none}
-.credit{position:fixed;right:18px;bottom:10px;z-index:2;font-size:10px;color:#d2e0ed99;text-shadow:0 1px 4px #000}
-.credit a{color:#b8eaff}
-@media(max-width:760px){#bar{left:8px;right:8px;flex-wrap:wrap}#bar .brand-mini{width:100%;margin-bottom:3px}#bar button{flex:1}#weather{max-width:none}#hud{bottom:196px;width:96vw;min-width:0}#stick{width:116px;height:116px;right:14px;bottom:24px}#knob{left:37px;top:37px;width:40px;height:40px}#left{left:10px;bottom:20px;width:150px;padding:9px}#setup{padding:26px 20px}.lead{font-size:13px}}
-</style></head><body>
-<div id="world"></div>
-<div class="credit">A320 model by <a href="https://sketchfab.com/3d-models/airbus-a320-200-02470bf974e645f78f5d9385a333e9e0">Dlourine</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified</div>
-<div id="setup">
-  <div>
-    <div class="brand"><div class="brand-mark">✈</div><div class="kicker" style="margin:0">FLIGHT SIMULATOR · VVDN</div></div>
-    <div style="margin-top:clamp(38px,9vh,90px)"><div class="kicker">Explore the skies of Central Vietnam</div><h1>OnlineFlightS<span style="color:var(--cyan)">.</span></h1><div class="lead">Take the controls at Da Nang International Airport. A focused flight experience with live atmospheric lighting, immersive weather and a refined cockpit HUD.</div></div>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>OnlineFlightS</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <script>
+    window.CESIUM_BASE_URL = 'https://jsdelivr.net';
+  </script>
+  <script src="https://jsdelivr.net"></script>
+  <link rel="stylesheet" href="https://jsdelivr.net">
+  <style>
+    :root {
+      color-scheme: dark;
+      --glass: rgba(7, 17, 31, 0.72);
+      --line: rgba(177, 218, 255, 0.2);
+      --cyan: #67d7ff;
+      --muted: #9db4c8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body,
+    #world {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #06101c;
+      font: 14px Inter, "Avenir Next", system-ui, sans-serif;
+      color: #f4f8fc;
+      user-select: none;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button,
+    select,
+    input {
+      background: rgba(255, 255, 255, 0.075);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      backdrop-filter: blur(14px);
+    }
+
+    button {
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.18s;
+    }
+
+    button:hover {
+      background: rgba(103, 215, 255, 0.17);
+      border-color: rgba(103, 215, 255, 0.65);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    option {
+      color: #102033;
+    }
+
+    /* Setup Overlay */
+    #setup {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+      padding: max(32px, env(safe-area-inset-top)) max(6vw, 24px) 34px;
+      background:
+        linear-gradient(115deg, rgba(3, 12, 24, 0.96), rgba(5, 31, 54, 0.68) 52%, rgba(4, 14, 26, 0.32)),
+        url('https://unsplash.com') center / cover;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border: 1px solid #6ddcff88;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      color: var(--cyan);
+      font-size: 20px;
+      background: #071a2acc;
+      box-shadow: 0 0 35px #36bfff30;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(40px, 7vw, 76px);
+      font-weight: 650;
+      letter-spacing: -0.065em;
+      line-height: 1;
+    }
+
+    .kicker {
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .lead {
+      max-width: 480px;
+      color: #c1d3e2;
+      line-height: 1.65;
+      font-size: 15px;
+      margin-top: 18px;
+    }
+
+    .card {
+      width: min(430px, 100%);
+      display: grid;
+      gap: 15px;
+      padding: 23px;
+      background: rgba(4, 15, 28, 0.78);
+      border: 1px solid #a7d9ff35;
+      border-radius: 20px;
+      box-shadow: 0 24px 90px #0007;
+      backdrop-filter: blur(24px);
+    }
+
+    .card h2 {
+      font-size: 17px;
+      margin: 0;
+    }
+
+    .card p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .card label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      color: #d8e5f0;
+    }
+
+    .card select {
+      min-width: 145px;
+    }
+
+    .card input[type="password"] {
+      width: 100%;
+    }
+
+    #go {
+      background: linear-gradient(110deg, #087bbd, #21b9e8);
+      border: 0;
+      font-weight: 750;
+      letter-spacing: 0.04em;
+      padding: 14px;
+      font-size: 15px;
+      box-shadow: 0 8px 28px #00a9ef35;
+    }
+
+    #go:hover {
+      filter: brightness(1.12);
+    }
+
+    #err {
+      color: #ffbd8b;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    /* In-Flight HUD & Controls */
+    .ui {
+      position: fixed;
+      z-index: 2;
+      touch-action: none;
+    }
+
+    #bar {
+      left: 14px;
+      right: 14px;
+      top: max(12px, env(safe-area-inset-top));
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 12px 40px #0003;
+      backdrop-filter: blur(22px);
+    }
+
+    #bar .brand-mini {
+      margin-right: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    #bar .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #65e6a8;
+      box-shadow: 0 0 12px #65e6a8;
+    }
+
+    #bar button {
+      font-size: 12px;
+      padding: 8px 11px;
+    }
+
+    #weather {
+      max-width: 125px;
+    }
+
+    #hud {
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: min(620px, calc(100vw - 390px));
+      min-width: 300px;
+      pointer-events: none;
+      filter: drop-shadow(0 8px 20px #0008);
+    }
+
+    #stick {
+      right: 22px;
+      bottom: 34px;
+      width: 142px;
+      height: 142px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #173e5a88, #04101eaa);
+      border: 1px solid #76dfff99;
+      box-shadow: inset 0 0 25px #45bfff25, 0 10px 35px #0005;
+      touch-action: none;
+    }
+
+    #knob {
+      position: absolute;
+      left: 46px;
+      top: 46px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #fff, #a8d7eb);
+      box-shadow: 0 4px 18px #0008;
+      pointer-events: none;
+    }
+
+    #left {
+      left: 18px;
+      bottom: 30px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 174px;
+      padding: 13px;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      backdrop-filter: blur(18px);
+    }
+
+    #left label {
+      grid-column: 1 / 3;
+      color: #c6d7e5;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    #left input {
+      display: block;
+      width: 100%;
+      padding: 0;
+      margin-top: 9px;
+      accent-color: #55cfff;
+    }
+
+    #left button {
+      font-size: 12px;
+    }
+
+    #weatherFx {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .credit {
+      position: fixed;
+      right: 18px;
+      bottom: 10px;
+      z-index: 2;
+      font-size: 10px;
+      color: #d2e0ed99;
+      text-shadow: 0 1px 4px #000;
+    }
+
+    .credit a {
+      color: #b8eaff;
+    }
+
+    @media (max-width: 760px) {
+      #bar {
+        left: 8px;
+        right: 8px;
+        flex-wrap: wrap;
+      }
+      #bar .brand-mini {
+        width: 100%;
+        margin-bottom: 3px;
+      }
+      #bar button {
+        flex: 1;
+      }
+      #weather {
+        max-width: none;
+      }
+      #hud {
+        bottom: 196px;
+        width: 96vw;
+        min-width: 0;
+      }
+      #stick {
+        width: 116px;
+        height: 116px;
+        right: 14px;
+        bottom: 24px;
+      }
+      #knob {
+        left: 37px;
+        top: 37px;
+        width: 40px;
+        height: 40px;
+      }
+      #left {
+        left: 10px;
+        bottom: 20px;
+        width: 150px;
+        padding: 9px;
+      }
+      #setup {
+        padding: 26px 20px;
+      }
+      .lead {
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="world"></div>
+
+  <div class="credit">
+    A320 model by
+    <a href="https://sketchfab.com">Dlourine</a>
+    ·
+    <a href="https://creativecommons.org">CC BY 4.0</a>, modified
   </div>
-  <div class="card">
-    <div><h2>Da Nang International Airport</h2><p>VVDN · Runway 35R · Ready for departure</p></div>
-    <label>Time of day <select id="time"><option value="01:00">Morning</option><option value="05:00" selected>Midday</option><option value="10:30">Sunset</option></select></label>
-    <label>Photorealistic 3D <input id="photo" type="checkbox"></label>
-    <input id="token" type="password" placeholder="Paste Cesium ion access token" aria-label="Cesium ion access token" autocomplete="off">
-    <button id="go">START FLIGHT&nbsp; ↗</button><div id="err" role="status"></div>
-    <p>Your token is used for this session only and is not saved by this page.</p>
+
+  <!-- Pre-Flight Setup Screen -->
+  <div id="setup">
+    <div>
+      <div class="brand">
+        <div class="brand-mark">✈</div>
+        <div class="kicker" style="margin:0">FLIGHT SIMULATOR · VVDN</div>
+      </div>
+      <div style="margin-top:clamp(38px,9vh,90px)">
+        <div class="kicker">Explore the skies of Central Vietnam</div>
+        <h1>OnlineFlightS<span style="color:var(--cyan)">.</span></h1>
+        <div class="lead">
+          Take the controls at Da Nang International Airport. A focused flight experience with live atmospheric lighting, immersive weather and a refined cockpit HUD.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <h2>Da Nang International Airport</h2>
+        <p>VVDN · Runway 35R · Ready for departure</p>
+      </div>
+      <label>
+        Time of day
+        <select id="time">
+          <option value="01:00">Morning</option>
+          <option value="05:00" selected>Midday</option>
+          <option value="10:30">Sunset</option>
+        </select>
+      </label>
+      <label>
+        Photorealistic 3D
+        <input id="photo" type="checkbox">
+      </label>
+      <input id="token" type="password" placeholder="Paste Cesium ion access token" aria-label="Cesium ion access token" autocomplete="off">
+      <button id="go">START FLIGHT&nbsp; ↗</button>
+      <div id="err" role="status"></div>
+      <p>Your token is used for this session only and is not saved by this page.</p>
+    </div>
   </div>
-</div>
-<div id="bar" class="ui" hidden>
-  <div class="brand-mini"><i class="dot"></i><span>ONLINEFLIGHTS</span><span style="color:var(--muted);font-weight:500">/ VVDN</span></div>
-  <select id="weather" aria-label="Weather"><option value="clear">Clear skies</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option></select>
-  <button id="gear">Gear up</button><button id="pause">Pause</button><button id="view">Camera</button><button id="again">Restart</button>
-</div>
-<canvas id="weatherFx"></canvas>
-<canvas id="hud" class="ui" width="720" height="220" hidden></canvas>
-<div id="left" class="ui" hidden><label>Throttle<input id="thr" type="range" min="0" max="100" value="0" style="width:100%;padding:0"></label>
-<button data-k="KeyQ">◀ Yaw</button><button data-k="KeyE">Yaw ▶</button></div>
-<div id="stick" class="ui" hidden><div id="knob"></div></div>
-<script>
-const C=Cesium,$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),RAD=Math.PI/180;
 
-const K={},stick={x:0,y:0};
-let viewer,S,start,photo,view=0,paused=false,ac,osc,gain,spin=0,groundH,tick=0;
-function reset(){gearDown=true;gearUp=0;const[lat,lon,h]=start;S={lat:lat*RAD,lon:lon*RAD,alt:0,h:h*RAD,p:0,r:0,v:[0,0,0],q:0,pr:0,yr:0,thr:0,air:false,ready:false,msg:''};groundH=undefined;$('thr').value=0}
-const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-function axes(){const{h,p,r}=S,f=[Math.sin(h)*Math.cos(p),Math.cos(h)*Math.cos(p),Math.sin(p)],r0=[Math.cos(h),-Math.sin(h),0],u0=[r0[1]*f[2]-r0[2]*f[1],r0[2]*f[0]-r0[0]*f[2],r0[0]*f[1]-r0[1]*f[0]];
-return{f,r0,u0,rt:add(r0.map(v=>v*Math.cos(r)),u0,-Math.sin(r)),up:add(u0.map(v=>v*Math.cos(r)),r0,Math.sin(r))}}
-const k=c=>K[c]?1:0;
-function step(dt){
-if(k('ShiftLeft')||k('ShiftRight'))$('thr').value=+$('thr').value+1;
-if(k('KeyX'))$('thr').value=+$('thr').value-1;
-S.thr=$('thr').value/100;
-if(groundH===undefined||S.msg)return;
-if(!S.ready){S.alt=groundH+3.4;S.ready=S.thr>0;return}
-const{f,rt,up}=axes(),u=dot(S.v,f),w=dot(S.v,up),s=dot(S.v,rt),V=Math.hypot(...S.v);
-const al=V>3?Math.atan2(-w,Math.max(u,.1)):0,be=V>3?Math.atan2(s,Math.max(u,.1)):0;
-const b=clamp((Math.abs(al)-.28)/.12,0,1),CL=(.32+5*al)*(1-b)+Math.sin(2*al)*.9*b;
-const agl=S.alt-groundH-2,g=(16*Math.max(agl-.3,.3)/11)**2,CD=.028+(gearDown?.015:0)+CL*CL/18.6*g/(1+g)+b*1.2*Math.sin(al)**2+.3*be*be;
-const Q=.162*V*V*16;let F=f.map(v=>v*S.thr*3500*clamp(1-V/400,0,1));
-if(V>1){const l=add(up.map(v=>v*u),f,-w),n=Math.hypot(...l)||1;F=add(add(add(F,l,Q*CL/n),S.v,-Q*CD/V),rt,-Q*be*.9)}
-F[2]-=10791;
-const stall=S.air&&Math.abs(al)>.28,ef=clamp(V/75,0,1.3);
-const inY=clamp(stick.y+k('KeyS')-k('KeyW'),-1,1),inX=clamp(stick.x+k('KeyD')-k('KeyA'),-1,1),yaw=k('KeyE')-k('KeyQ'),t=Math.min(1,dt*4);
-S.q+=(inY*.3*ef-(al-.04)*1.2*ef-(stall?.7:0)-S.q)*t;
-S.pr+=(inX*.7*ef-S.pr)*t;
-S.yr+=((yaw*.2+be*1.5-inX*.05)*ef-S.yr)*t;
-const c=Math.cos(S.r),sn=Math.sin(S.r),turn=S.q*sn+S.yr*c;
-S.p=clamp(S.p+(S.q*c-S.yr*sn)*dt,-1.45,1.45);
-S.h+=turn/Math.cos(S.p)*dt;S.r+=(S.pr+Math.tan(S.p)*turn)*dt;
-S.v=add(S.v,F,dt/1100);
-const depth=groundH+3.4-S.alt;
-if(depth>0){
-if(S.air&&(S.v[2]<-5||Math.abs(S.r)>.35||S.p<-.15)||depth>6||gearUp>.1)S.msg='Crashed. Tap Restart.';
-S.alt=groundH+3.4;S.v[2]=Math.max(S.v[2],0);S.air=false;
-S.r*=.9;S.p=clamp(S.p,0,.2);S.h+=(yaw+inX)*.4*clamp(V/12,0,1)*dt;
-const along=dot(S.v,[Math.sin(S.h),Math.cos(S.h),0])*(S.thr<.05?.995:.9998);
-S.v=[Math.sin(S.h)*along,Math.cos(S.h)*along,S.v[2]];
-}else if(depth<-.5)S.air=true;
-S.lat+=S.v[1]*dt/6371000;S.lon+=S.v[0]*dt/(6371000*Math.cos(S.lat));S.alt+=S.v[2]*dt;S.stall=stall;
-}
-let model,lights,gearDown=true,gearUp=0;
-function toggleGear(){if(S&&S.air){gearDown=!gearDown;$('gear').textContent=gearDown?'Gear up':'Gear down'}}
-function animate(){
-if(!model.ready)return;
-const rot=(name,fn,angle)=>{const n=model.getNode(name);n.matrix=C.Matrix4.multiply(n.originalMatrix,C.Matrix4.fromRotationTranslation(fn(angle)),new C.Matrix4());return n};
-rot('gearN',C.Matrix3.fromRotationZ,-1.6*gearUp).show=gearUp<.99;
-rot('gearL',C.Matrix3.fromRotationX,1.5*gearUp).show=gearUp<.99;
-rot('gearR',C.Matrix3.fromRotationX,-1.5*gearUp).show=gearUp<.99;
-rot('fanL',C.Matrix3.fromRotationX,spin);rot('fanR',C.Matrix3.fromRotationX,spin);
-}
-// forward, left, up (metres), colour, flash period, lit fraction
-const LAMPS=[[-5.4,17.1,1.3,'RED',0,1],[-5.4,-17.1,1.3,'LIME',0,1],[-20.3,0,1.5,'WHITE',0,1],[2,0,2.7,'RED',1200,.12],[2,0,-1.7,'RED',1200,.12],[-5.6,17.1,1.3,'WHITE',1500,.06],[-5.6,-17.1,1.3,'WHITE',1500,.06]];
-function render(){
-const pos=C.Cartesian3.fromRadians(S.lon,S.lat,S.alt),enu=C.Transforms.eastNorthUpToFixedFrame(pos);
-const W=a=>C.Matrix4.multiplyByPointAsVector(enu,new C.Cartesian3(...a),new C.Cartesian3());
-const{f,rt,up,r0,u0}=axes(),R=W(rt),F=W(f),U=W(up);
-const M=new C.Matrix4(R.x,F.x,U.x,pos.x, R.y,F.y,U.y,pos.y, R.z,F.z,U.z,pos.z, 0,0,0,1);
-model.modelMatrix=C.Matrix4.multiply(M,new C.Matrix4(0,-1,0,0, 1,0,0,0, 0,0,1,0, 0,0,0,1),new C.Matrix4());
-model.show=!view;
-LAMPS.forEach(([x,y,z,,period,on],i)=>{const l=lights.get(i);l.position=C.Matrix4.multiplyByPoint(M,new C.Cartesian3(-y,x,z),new C.Cartesian3());l.show=!view&&(!period||performance.now()%period<period*on)});
-animate();
-const off=view?add(f.map(v=>v*15),up,1.4):add(f.map(v=>v*-70),u0,16);
-viewer.camera.setView({destination:C.Cartesian3.add(pos,W(off),new C.Cartesian3()),orientation:{direction:view?F:W(add(f,u0,-.2)),up:view?U:W(u0)}});
-}
-function hud(){
-const g=$('hud').getContext('2d'),kt=Math.hypot(...S.v)*1.944,ft=S.alt*3.281,hd=(S.h/RAD%360+360)%360;
-const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},txt=(s,x,y,z=16,c='#fff')=>{g.fillStyle=c;g.font=`600 ${z}px system-ui`;g.textAlign='center';g.fillText(s,x,y)};
-g.clearRect(0,0,720,220);box(0,0,720,220,'#04101ed9');
-g.save();g.beginPath();g.rect(150,8,420,170);g.clip();g.translate(360,93);g.rotate(-S.r);g.translate(0,S.p*229);
-box(-600,-900,1200,900,'#1f6fc4');box(-600,0,1200,900,'#70502f');box(-600,-1,1200,2,'#fff');
-for(let d=-40;d<=40;d+=10)if(d){box(-35,-d*4,70,2,'#fff');txt(d,-52,-d*4+5,13)}g.restore();
-box(300,91,40,5,'#ffd400');box(380,91,40,5,'#ffd400');box(357,91,6,6,'#ffd400');
-const tape=(x,v,step,label)=>{g.save();g.beginPath();g.rect(x,28,110,150);g.clip();box(x,28,110,150,'#0006');
-for(let m=Math.floor(v/step-5)*step;m<v+step*6;m+=step){const y=103+(v-m)*3*10/step/1.2;txt(m,x+55,y+5,14,'#9fb3c8')}
-box(x,87,110,32,'#000');txt(Math.round(v),x+55,111,24);g.restore();txt(label,x+55,21,14,'#39c6ff')};
-tape(20,kt,10,'Knots');tape(590,ft,100,'Feet');
-txt('HDG '+String(Math.round(hd)%360).padStart(3,'0')+'°',360,204,20,'#ff6bf0');
-txt('Throttle '+Math.round(S.thr*100)+'%',75,204);txt('V/S '+Math.round(S.v[2]*196.85)+' fpm',645,204);
-const note=S.msg||(groundH===undefined?'Loading the ground…':paused?'Paused':S.stall?'STALL':'');
-if(note){box(200,30,320,34,'#000c');txt(note,360,53,18,'#ffb300')}
-}
-// World Terrain has bumps across the airfield: replace those tiles with a level surface, blended at the edges
-async function levelAirfield(base){
-const pts=[16.033,16.038,16.043,16.048,16.053].map(lat=>C.Cartographic.fromDegrees(108.1993+(16.043-lat)*.146,lat));
-await C.sampleTerrainMostDetailed(base,pts);
-const flat=pts.map(p=>p.height).sort((a,b)=>a-b)[2];
-const area=C.Rectangle.fromDegrees(108.1935,16.027,108.206,16.061),edge=.003*RAD,outer=C.Rectangle.fromDegrees(108.1905,16.024,108.209,16.064);
-const request=base.requestTileGeometry.bind(base),N=65;
-base.requestTileGeometry=(x,y,level,req)=>{
-const promise=request(x,y,level,req);if(!promise||level<12)return promise;
-const rect=base.tilingScheme.tileXYToRectangle(x,y,level);if(!C.Rectangle.intersection(rect,outer))return promise;
-return promise.then(data=>{
-const h=new Float32Array(N*N);
-for(let j=0;j<N;j++)for(let i=0;i<N;i++){
-const lon=rect.west+rect.width*i/(N-1),lat=rect.north-rect.height*j/(N-1);
-const d=Math.hypot(Math.max(area.west-lon,0,lon-area.east),Math.max(area.south-lat,0,lat-area.north)),w=clamp(1-d/edge,0,1);
-const v=data.interpolateHeight(rect,lon,lat)??flat;h[j*N+i]=v+(flat-v)*w}
-return new C.HeightmapTerrainData({buffer:h,width:N,height:N,childTileMask:data._childTileMask??15,waterMask:data.waterMask})})};
-return base}
+  <!-- Top Control Bar -->
+  <div id="bar" class="ui" hidden>
+    <div class="brand-mini">
+      <i class="dot"></i>
+      <span>ONLINEFLIGHTS</span>
+      <span style="color:var(--muted);font-weight:500">/ VVDN</span>
+    </div>
+    <select id="weather" aria-label="Weather">
+      <option value="clear">Clear skies</option>
+      <option value="rain">Rain</option>
+      <option value="snow">Snow</option>
+      <option value="fog">Fog</option>
+    </select>
+    <button id="gear">Gear up</button>
+    <button id="pause">Pause</button>
+    <button id="view">Camera</button>
+    <button id="again">Restart</button>
+  </div>
 
-// Lightweight atmospheric weather overlay; visual-only, with no impact on flight physics.
-const weatherCanvas=$('weatherFx'),wctx=weatherCanvas.getContext('2d');
-let weatherMode='clear',weatherParticles=[];
-function resizeWeather(){weatherCanvas.width=innerWidth*devicePixelRatio;weatherCanvas.height=innerHeight*devicePixelRatio;wctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
-addEventListener('resize',resizeWeather);resizeWeather();
-function setWeather(mode){weatherMode=mode;const count=mode==='rain'?190:mode==='snow'?110:0;weatherParticles=Array.from({length:count},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,z:.35+Math.random()*.9,v:mode==='rain'?8+Math.random()*13:1+Math.random()*2,r:1+Math.random()*2}))}
-$('weather').onchange=e=>{setWeather(e.target.value);viewer.scene.fog.density=e.target.value==='fog'?.0008:.00016};
-function drawWeather(){wctx.clearRect(0,0,innerWidth,innerHeight);if(weatherMode==='rain'){wctx.strokeStyle='rgba(185,220,255,.25)';wctx.lineWidth=1;for(const p of weatherParticles){wctx.beginPath();wctx.moveTo(p.x,p.y);wctx.lineTo(p.x-3*p.z,p.y+13*p.z);wctx.stroke();p.x-=3*p.z;p.y+=p.v*p.z;if(p.y>innerHeight){p.y=-20;p.x=Math.random()*innerWidth}}}else if(weatherMode==='snow'){wctx.fillStyle='rgba(240,249,255,.65)';for(const p of weatherParticles){wctx.beginPath();wctx.arc(p.x,p.y,p.r*p.z,0,Math.PI*2);wctx.fill();p.y+=p.v*p.z;p.x+=Math.sin(p.y*.012)*.5;if(p.y>innerHeight){p.y=-5;p.x=Math.random()*innerWidth}}}requestAnimationFrame(drawWeather)}
-requestAnimationFrame(drawWeather);
-$('go').onclick=async()=>{
-const token=$('token').value.trim();
-if(!token){$('err').textContent='Paste your Cesium ion token first.';return}
-start=[16.0313,108.20225,352.3];photo=$('photo').checked;
-ac=new(window.AudioContext||window.webkitAudioContext)();osc=ac.createOscillator();gain=ac.createGain();osc.type='sawtooth';gain.gain.value=.04;const lp=ac.createBiquadFilter();lp.frequency.value=700;osc.connect(lp).connect(gain).connect(ac.destination);osc.start();
-$('go').disabled=true;$('err').textContent='Loading the world…';
-try{
-C.Ion.defaultAccessToken=token;
-await C.IonResource.fromAssetId(1);
-const off={animation:false,timeline:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false};
-viewer=new C.Viewer('world',{...off,terrainProvider:await levelAirfield(await C.createWorldTerrainAsync())});
-viewer.resolutionScale=Math.min(1,window.devicePixelRatio||1);
-viewer.scene.fog.enabled=true;viewer.scene.fog.density=0.00012;viewer.scene.fog.minimumBrightness=.055;
-viewer.scene.skyAtmosphere.show=true;viewer.scene.globe.enableLighting=true;
-viewer.scene.postProcessStages.fxaa.enabled=true;
-try{const bloom=C.PostProcessStageLibrary.createBloomStage();bloom.enabled=true;bloom.uniforms.glowOnly=false;bloom.uniforms.contrast=112;bloom.uniforms.brightness=-0.22;bloom.uniforms.delta=1.0;bloom.uniforms.sigma=2.0;bloom.uniforms.stepSize=1.0;viewer.scene.postProcessStages.add(bloom)}catch(e){}
-viewer.clock.currentTime=C.JulianDate.fromIso8601('2026-12-29T'+$('time').value+':00Z');viewer.clock.shouldAnimate=false;viewer.scene.globe.enableLighting=true;viewer.scene.screenSpaceCameraController.enableInputs=false;
-if(photo){viewer.scene.primitives.add(await C.createGooglePhotorealistic3DTileset());viewer.scene.globe.show=false}
-else viewer.scene.primitives.add(await C.createOsmBuildingsAsync());
-}catch(e){$('err').textContent='Could not load. Check the token and connection, then reload. '+e.message;return}
+  <!-- Weather & Cockpit HUD -->
+  <canvas id="weatherFx"></canvas>
+  <canvas id="hud" class="ui" width="720" height="220" hidden></canvas>
 
-try{model=await C.Model.fromGltfAsync({url:'a320.glb'});viewer.scene.primitives.add(model)}
-catch(e){$('err').textContent='Could not load a320.glb. Upload it next to index.html, then reload.';return}
-lights=viewer.scene.primitives.add(new C.PointPrimitiveCollection());for(const l of LAMPS)lights.add({color:C.Color[l[3]],pixelSize:6});
-$('setup').hidden=true;for(const id of['bar','hud','left','stick'])$(id).hidden=false;
-reset();let last=performance.now();
-viewer.scene.preUpdate.addEventListener(()=>{
-const now=performance.now();let dt=Math.min((now-last)/1000,.1);last=now;
-if(tick++%4==0){const c=C.Cartographic.fromRadians(S.lon,S.lat);
-const h=photo?(viewer.scene.sampleHeightSupported?viewer.scene.sampleHeight(c,[model,lights]):undefined):viewer.scene.globe.getHeight(c);
-if(h!==undefined)groundH=h}
-for(;!paused&&dt>0;dt-=1/60)step(Math.min(dt,1/60));
-if(!paused){spin+=S.thr*.6+.08;gearUp=clamp(gearUp+(gearDown?-1:1)*.008,0,1)}
-render();hud();osc.frequency.value=60+S.thr*160;gain.gain.value=paused||S.msg?0:.03+S.thr*.04;
-});
-};
-addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.target.type!='range')return;K[e.code]=1;if(e.code=='KeyC')view^=1;if(e.code=='KeyG'&&!e.repeat)toggleGear();if(viewer)e.preventDefault()});
-addEventListener('keyup',e=>K[e.code]=0);
-document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>K[b.dataset.k]=1;b.onpointerup=b.onpointercancel=b.onpointerleave=()=>K[b.dataset.k]=0});
-$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
-$('gear').onclick=toggleGear;
-$('view').onclick=()=>view^=1;$('again').onclick=()=>{reset();$('gear').textContent='Gear up'};
-const pad=$('stick');
-function move(e){const r=pad.getBoundingClientRect();stick.x=clamp((e.clientX-r.left)/75-1,-1,1);stick.y=clamp((e.clientY-r.top)/75-1,-1,1);$('knob').style.transform=`translate(${stick.x*50}px,${stick.y*50}px)`}
-pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);move(e)};
-pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))move(e)};
-pad.onpointerup=pad.onpointercancel=()=>{stick.x=stick.y=0;$('knob').style.transform=''};
-</script></body></html>
+  <!-- Throttle & Rudder Controls -->
+  <div id="left" class="ui" hidden>
+    <label>
+      Throttle
+      <input id="thr" type="range" min="0" max="100" value="0" style="width:100%;padding:0">
+    </label>
+    <button data-k="KeyQ">◀ Yaw</button>
+    <button data-k="KeyE">Yaw ▶</button>
+  </div>
+
+  <!-- Virtual Yoke / Stick -->
+  <div id="stick" class="ui" hidden>
+    <div id="knob"></div>
+  </div>
+
+  <script>
+    const C = Cesium;
+    const $ = id => document.getElementById(id);
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const RAD = Math.PI / 180;
+
+    // Input & Simulation State
+    const keys = {};
+    const stick = { x: 0, y: 0 };
+
+    let viewer, state, startCoords, usePhotorealistic;
+    let cameraMode = 0; // 0 = chase camera, 1 = cockpit/nose camera
+    let paused = false;
+    let audioCtx, engineOsc, engineGain;
+    let fanSpin = 0;
+    let groundHeight;
+    let frameTick = 0;
+
+    let aircraftModel, navLights;
+    let gearDown = true;
+    let gearRetractProgress = 0;
+
+    // Navigation & Strobe Lights: [forward, left, up (m), color, flashPeriod (ms), dutyCycle]
+    const LAMPS = [
+      [-5.4,  17.1,  1.3, 'RED',   0,    1.00], // Left wingtip nav
+      [-5.4, -17.1,  1.3, 'LIME',  0,    1.00], // Right wingtip nav
+      [-20.3,  0.0,  1.5, 'WHITE', 0,    1.00], // Tail nav
+      [2.0,    0.0,  2.7, 'RED',   1200, 0.12], // Top beacon
+      [2.0,    0.0, -1.7, 'RED',   1200, 0.12], // Belly beacon
+      [-5.6,  17.1,  1.3, 'WHITE', 1500, 0.06], // Left wingtip strobe
+      [-5.6, -17.1,  1.3, 'WHITE', 1500, 0.06]  // Right wingtip strobe
+    ];
+
+    // Vector Helpers
+    const addVec = (a, b, scale = 1) => [
+      a[0] + b[0] * scale,
+      a[1] + b[1] * scale,
+      a[2] + b[2] * scale
+    ];
+
+    const dotVec = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+    function getAircraftAxes() {
+      const { h, p, r } = state;
+      const forward = [
+        Math.sin(h) * Math.cos(p),
+        Math.cos(h) * Math.cos(p),
+        Math.sin(p)
+      ];
+      const rightFlat = [Math.cos(h), -Math.sin(h), 0];
+      const upFlat = [
+        rightFlat[1] * forward[2] - rightFlat[2] * forward[1],
+        rightFlat[2] * forward[0] - rightFlat[0] * forward[2],
+        rightFlat[0] * forward[1] - rightFlat[1] * forward[0]
+      ];
+
+      return {
+        f: forward,
+        r0: rightFlat,
+        u0: upFlat,
+        rt: addVec(rightFlat.map(v => v * Math.cos(r)), upFlat, -Math.sin(r)),
+        up: addVec(upFlat.map(v => v * Math.cos(r)), rightFlat, Math.sin(r))
+      };
+    }
+
+    function resetFlight() {
+      gearDown = true;
+      gearRetractProgress = 0;
+      const [lat, lon, heading] = startCoords;
+
+      state = {
+        lat: lat * RAD,
+        lon: lon * RAD,
+        alt: 0,
+        h: heading * RAD,
+        p: 0,
+        r: 0,
+        v: [0, 0, 0],
+        q: 0,
+        pr: 0,
+        yr: 0,
+        thr: 0,
+        air: false,
+        ready: false,
+        stall: false,
+        msg: ''
+      };
+
+      groundHeight = undefined;
+      $('thr').value = 0;
+    }
+
+    const isKeyDown = code => (keys[code] ? 1 : 0);
+
+    // Aerodynamics & Flight Physics Step
+    function stepPhysics(dt) {
+      if (isKeyDown('ShiftLeft') || isKeyDown('ShiftRight')) {
+        $('thr').value = +$('thr').value + 1;
+      }
+      if (isKeyDown('KeyX')) {
+        $('thr').value = +$('thr').value - 1;
+      }
+      state.thr = $('thr').value / 100;
+
+      if (groundHeight === undefined || state.msg) return;
+
+      if (!state.ready) {
+        state.alt = groundHeight + 3.4;
+        state.ready = state.thr > 0;
+        return;
+      }
+
+      const { f, rt, up } = getAircraftAxes();
+      const forwardSpeed = dotVec(state.v, f);
+      const verticalSpeed = dotVec(state.v, up);
+      const sideSpeed = dotVec(state.v, rt);
+      const airspeed = Math.hypot(...state.v);
+
+      const alpha = airspeed > 3 ? Math.atan2(-verticalSpeed, Math.max(forwardSpeed, 0.1)) : 0;
+      const beta = airspeed > 3 ? Math.atan2(sideSpeed, Math.max(forwardSpeed, 0.1)) : 0;
+
+      const stallBlend = clamp((Math.abs(alpha) - 0.28) / 0.12, 0, 1);
+      const liftCoeff = (0.32 + 5 * alpha) * (1 - stallBlend) + Math.sin(2 * alpha) * 0.9 * stallBlend;
+
+      const agl = state.alt - groundHeight - 2;
+      const groundEffect = (16 * Math.max(agl - 0.3, 0.3) / 11) ** 2;
+      const dragCoeff =
+        0.028 +
+        (gearDown ? 0.015 : 0) +
+        (liftCoeff * liftCoeff / 18.6) * (groundEffect / (1 + groundEffect)) +
+        stallBlend * 1.2 * Math.sin(alpha) ** 2 +
+        0.3 * beta * beta;
+
+      const dynamicPressure = 0.162 * airspeed * airspeed * 16;
+      let force = f.map(v => v * state.thr * 3500 * clamp(1 - airspeed / 400, 0, 1));
+
+      if (airspeed > 1) {
+        const liftDir = addVec(up.map(v => v * forwardSpeed), f, -verticalSpeed);
+        const liftNorm = Math.hypot(...liftDir) || 1;
+
+        force = addVec(force, liftDir, (dynamicPressure * liftCoeff) / liftNorm);
+        force = addVec(force, state.v, (-dynamicPressure * dragCoeff) / airspeed);
+        force = addVec(force, rt, -dynamicPressure * beta * 0.9);
+      }
+
+      // Gravity
+      force[2] -= 10791;
+
+      const isStalling = state.air && Math.abs(alpha) > 0.28;
+      const controlAuthority = clamp(airspeed / 75, 0, 1.3);
+
+      const pitchInput = clamp(stick.y + isKeyDown('KeyS') - isKeyDown('KeyW'), -1, 1);
+      const rollInput = clamp(stick.x + isKeyDown('KeyD') - isKeyDown('KeyA'), -1, 1);
+      const yawInput = isKeyDown('KeyE') - isKeyDown('KeyQ');
+      const damping = Math.min(1, dt * 4);
+
+      state.q += (pitchInput * 0.3 * controlAuthority - (alpha - 0.04) * 1.2 * controlAuthority - (isStalling ? 0.7 : 0) - state.q) * damping;
+      state.pr += (rollInput * 0.7 * controlAuthority - state.pr) * damping;
+      state.yr += ((yawInput * 0.2 + beta * 1.5 - rollInput * 0.05) * controlAuthority - state.yr) * damping;
+
+      const cosRoll = Math.cos(state.r);
+      const sinRoll = Math.sin(state.r);
+      const turnRate = state.q * sinRoll + state.yr * cosRoll;
+
+      state.p = clamp(state.p + (state.q * cosRoll - state.yr * sinRoll) * dt, -1.45, 1.45);
+      state.h += (turnRate / Math.cos(state.p)) * dt;
+      state.r += (state.pr + Math.tan(state.p) * turnRate) * dt;
+      state.v = addVec(state.v, force, dt / 1100);
+
+      // Ground Contact & Runway Handling
+      const groundPenetration = groundHeight + 3.4 - state.alt;
+      if (groundPenetration > 0) {
+        const hardLanding = state.air && (state.v[2] < -5 || Math.abs(state.r) > 0.35 || state.p < -0.15);
+        if (hardLanding || groundPenetration > 6 || gearRetractProgress > 0.1) {
+          state.msg = 'Crashed. Tap Restart.';
+        }
+
+        state.alt = groundHeight + 3.4;
+        state.v[2] = Math.max(state.v[2], 0);
+        state.air = false;
+        state.r *= 0.9;
+        state.p = clamp(state.p, 0, 0.2);
+        state.h += (yawInput + rollInput) * 0.4 * clamp(airspeed / 12, 0, 1) * dt;
+
+        const groundSpeed = dotVec(state.v, [Math.sin(state.h), Math.cos(state.h), 0]) * (state.thr < 0.05 ? 0.995 : 0.9998);
+        state.v = [Math.sin(state.h) * groundSpeed, Math.cos(state.h) * groundSpeed, state.v[2]];
+      } else if (groundPenetration < -0.5) {
+        state.air = true;
+      }
+
+      state.lat += (state.v[1] * dt) / 6371000;
+      state.lon += (state.v[0] * dt) / (6371000 * Math.cos(state.lat));
+      state.alt += state.v[2] * dt;
+      state.stall = isStalling;
+    }
+
+    function toggleGear() {
+      if (state && state.air) {
+        gearDown = !gearDown;
+        $('gear').textContent = gearDown ? 'Gear up' : 'Gear down';
+      }
+    }
+
+    function animateModelParts() {
+      if (!aircraftModel.ready) return;
+
+      const rotateNode = (name, rotationFn, angle) => {
+        const node = aircraftModel.getNode(name);
+        node.matrix = C.Matrix4.multiply(
+          node.originalMatrix,
+          C.Matrix4.fromRotationTranslation(rotationFn(angle)),
+          new C.Matrix4()
+        );
+        return node;
+      };
+
+      rotateNode('gearN', C.Matrix3.fromRotationZ, -1.6 * gearRetractProgress).show = gearRetractProgress < 0.99;
+      rotateNode('gearL', C.Matrix3.fromRotationX,  1.5 * gearRetractProgress).show = gearRetractProgress < 0.99;
+      rotateNode('gearR', C.Matrix3.fromRotationX, -1.5 * gearRetractProgress).show = gearRetractProgress < 0.99;
+      rotateNode('fanL', C.Matrix3.fromRotationX, fanSpin);
+      rotateNode('fanR', C.Matrix3.fromRotationX, fanSpin);
+    }
+
+    function renderScene() {
+      const position = C.Cartesian3.fromRadians(state.lon, state.lat, state.alt);
+      const enuTransform = C.Transforms.eastNorthUpToFixedFrame(position);
+      const toWorldVec = vec => C.Matrix4.multiplyByPointAsVector(enuTransform, new C.Cartesian3(...vec), new C.Cartesian3());
+
+      const { f, rt, up, u0 } = getAircraftAxes();
+      const R = toWorldVec(rt);
+      const F = toWorldVec(f);
+      const U = toWorldVec(up);
+
+      const orientationMatrix = new C.Matrix4(
+        R.x, F.x, U.x, position.x,
+        R.y, F.y, U.y, position.y,
+        R.z, F.z, U.z, position.z,
+        0,   0,   0,   1
+      );
+
+      // Align glTF forward axis with flight forward axis
+      const modelAxisCorrection = new C.Matrix4(
+        0, -1, 0, 0,
+        1,  0, 0, 0,
+        0,  0, 1, 0,
+        0,  0, 0, 1
+      );
+
+      aircraftModel.modelMatrix = C.Matrix4.multiply(orientationMatrix, modelAxisCorrection, new C.Matrix4());
+      aircraftModel.show = !cameraMode;
+
+      // Update external aircraft lights
+      LAMPS.forEach(([x, y, z, , period, duty], idx) => {
+        const light = navLights.get(idx);
+        light.position = C.Matrix4.multiplyByPoint(orientationMatrix, new C.Cartesian3(-y, x, z), new C.Cartesian3());
+        light.show = !cameraMode && (!period || performance.now() % period < period * duty);
+      });
+
+      animateModelParts();
+
+      // Update Camera
+      const cameraOffset = cameraMode
+        ? addVec(f.map(v => v * 15), up, 1.4)
+        : addVec(f.map(v => v * -70), u0, 16);
+
+      viewer.camera.setView({
+        destination: C.Cartesian3.add(position, toWorldVec(cameraOffset), new C.Cartesian3()),
+        orientation: {
+          direction: cameraMode ? F : toWorldVec(addVec(f, u0, -0.2)),
+          up: cameraMode ? U : toWorldVec(u0)
+        }
+      });
+    }
+
+    // Primary Flight Display (HUD)
+    function renderHud() {
+      const ctx = $('hud').getContext('2d');
+      const knots = Math.hypot(...state.v) * 1.944;
+      const feet = state.alt * 3.281;
+      const headingDeg = ((state.h / RAD) % 360 + 360) % 360;
+
+      const drawRect = (x, y, w, h, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+      };
+
+      const drawText = (str, x, y, size = 16, color = '#fff') => {
+        ctx.fillStyle = color;
+        ctx.font = `600 ${size}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.fillText(str, x, y);
+      };
+
+      ctx.clearRect(0, 0, 720, 220);
+      drawRect(0, 0, 720, 220, '#04101ed9');
+
+      // Artificial Horizon (Attitude Indicator)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(150, 8, 420, 170);
+      ctx.clip();
+      ctx.translate(360, 93);
+      ctx.rotate(-state.r);
+      ctx.translate(0, state.p * 229);
+
+      drawRect(-600, -900, 1200, 900, '#1f6fc4'); // Sky
+      drawRect(-600, 0, 1200, 900, '#70502f');    // Ground
+      drawRect(-600, -1, 1200, 2, '#fff');        // Horizon line
+
+      for (let deg = -40; deg <= 40; deg += 10) {
+        if (deg !== 0) {
+          drawRect(-35, -deg * 4, 70, 2, '#fff');
+          drawText(deg, -52, -deg * 4 + 5, 13);
+        }
+      }
+      ctx.restore();
+
+      // Fixed Aircraft Reference Bars
+      drawRect(300, 91, 40, 5, '#ffd400');
+      drawRect(380, 91, 40, 5, '#ffd400');
+      drawRect(357, 91, 6, 6, '#ffd400');
+
+      // Speed & Altitude Tapes
+      const drawTape = (x, value, step, label) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, 28, 110, 150);
+        ctx.clip();
+        drawRect(x, 28, 110, 150, '#0006');
+
+        for (let mark = Math.floor(value / step - 5) * step; mark < value + step * 6; mark += step) {
+          const y = 103 + ((value - mark) * 3 * 10) / step / 1.2;
+          drawText(mark, x + 55, y + 5, 14, '#9fb3c8');
+        }
+
+        drawRect(x, 87, 110, 32, '#000');
+        drawText(Math.round(value), x + 55, 111, 24);
+        ctx.restore();
+        drawText(label, x + 55, 21, 14, '#39c6ff');
+      };
+
+      drawTape(20, knots, 10, 'Knots');
+      drawTape(590, feet, 100, 'Feet');
+
+      // Bottom Readouts
+      drawText(`HDG ${String(Math.round(headingDeg) % 360).padStart(3, '0')}°`, 360, 204, 20, '#ff6bf0');
+      drawText(`Throttle ${Math.round(state.thr * 100)}%`, 75, 204);
+      drawText(`V/S ${Math.round(state.v[2] * 196.85)} fpm`, 645, 204);
+
+      // Status / Warning Banner
+      const statusMsg = state.msg || (groundHeight === undefined ? 'Loading the ground…' : paused ? 'Paused' : state.stall ? 'STALL' : '');
+      if (statusMsg) {
+        drawRect(200, 30, 320, 34, '#000c');
+        drawText(statusMsg, 360, 53, 18, '#ffb300');
+      }
+    }
+
+    // Flatten terrain across Da Nang Runway 35R with smooth edge blending
+    async function levelAirfield(terrainProvider) {
+      const samplePoints = [16.033, 16.038, 16.043, 16.048, 16.053].map(lat =>
+        C.Cartographic.fromDegrees(108.1993 + (16.043 - lat) * 0.146, lat)
+      );
+      await C.sampleTerrainMostDetailed(terrainProvider, samplePoints);
+
+      const runwayElevation = samplePoints.map(p => p.height).sort((a, b) => a - b)[2];
+      const innerRect = C.Rectangle.fromDegrees(108.1935, 16.027, 108.206, 16.061);
+      const outerRect = C.Rectangle.fromDegrees(108.1905, 16.024, 108.209, 16.064);
+      const blendMargin = 0.003 * RAD;
+
+      const originalRequest = terrainProvider.requestTileGeometry.bind(terrainProvider);
+      const gridSize = 65;
+
+      terrainProvider.requestTileGeometry = (x, y, level, request) => {
+        const promise = originalRequest(x, y, level, request);
+        if (!promise || level < 12) return promise;
+
+        const tileRect = terrainProvider.tilingScheme.tileXYToRectangle(x, y, level);
+        if (!C.Rectangle.intersection(tileRect, outerRect)) return promise;
+
+        return promise.then(data => {
+          const heights = new Float32Array(gridSize * gridSize);
+          for (let j = 0; j < gridSize; j++) {
+            for (let i = 0; i < gridSize; i++) {
+              const lon = tileRect.west + (tileRect.width * i) / (gridSize - 1);
+              const lat = tileRect.north - (tileRect.height * j) / (gridSize - 1);
+              const distOutside = Math.hypot(
+                Math.max(innerRect.west - lon, 0, lon - innerRect.east),
+                Math.max(innerRect.south - lat, 0, lat - innerRect.north)
+              );
+              const weight = clamp(1 - distOutside / blendMargin, 0, 1);
+              const rawHeight = data.interpolateHeight(tileRect, lon, lat) ?? runwayElevation;
+              heights[j * gridSize + i] = rawHeight + (runwayElevation - rawHeight) * weight;
+            }
+          }
+
+          return new C.HeightmapTerrainData({
+            buffer: heights,
+            width: gridSize,
+            height: gridSize,
+            childTileMask: data._childTileMask ?? 15,
+            waterMask: data.waterMask
+          });
+        });
+      };
+
+      return terrainProvider;
+    }
+
+    // Weather Particle Overlay
+    const weatherCanvas = $('weatherFx');
+    const wctx = weatherCanvas.getContext('2d');
+    let weatherMode = 'clear';
+    let weatherParticles = [];
+
+    function resizeWeatherCanvas() {
+      weatherCanvas.width = innerWidth * devicePixelRatio;
+      weatherCanvas.height = innerHeight * devicePixelRatio;
+      wctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    }
+    addEventListener('resize', resizeWeatherCanvas);
+    resizeWeatherCanvas();
+
+    function setWeather(mode) {
+      weatherMode = mode;
+      const count = mode === 'rain' ? 190 : mode === 'snow' ? 110 : 0;
+      weatherParticles = Array.from({ length: count }, () => ({
+        x: Math.random() * innerWidth,
+        y: Math.random() * innerHeight,
+        z: 0.35 + Math.random() * 0.9,
+        v: mode === 'rain' ? 8 + Math.random() * 13 : 1 + Math.random() * 2,
+        r: 1 + Math.random() * 2
+      }));
+    }
+
+    $('weather').onchange = e => {
+      setWeather(e.target.value);
+      viewer.scene.fog.density = e.target.value === 'fog' ? 0.0008 : 0.00016;
+    };
+
+    function drawWeather() {
+      wctx.clearRect(0, 0, innerWidth, innerHeight);
+
+      if (weatherMode === 'rain') {
+        wctx.strokeStyle = 'rgba(185, 220, 255, 0.25)';
+        wctx.lineWidth = 1;
+        for (const p of weatherParticles) {
+          wctx.beginPath();
+          wctx.moveTo(p.x, p.y);
+          wctx.lineTo(p.x - 3 * p.z, p.y + 13 * p.z);
+          wctx.stroke();
+
+          p.x -= 3 * p.z;
+          p.y += p.v * p.z;
+          if (p.y > innerHeight) {
+            p.y = -20;
+            p.x = Math.random() * innerWidth;
+          }
+        }
+      } else if (weatherMode === 'snow') {
+        wctx.fillStyle = 'rgba(240, 249, 255, 0.65)';
+        for (const p of weatherParticles) {
+          wctx.beginPath();
+          wctx.arc(p.x, p.y, p.r * p.z, 0, Math.PI * 2);
+          wctx.fill();
+
+          p.y += p.v * p.z;
+          p.x += Math.sin(p.y * 0.012) * 0.5;
+          if (p.y > innerHeight) {
+            p.y = -5;
+            p.x = Math.random() * innerWidth;
+          }
+        }
+      }
+
+      requestAnimationFrame(drawWeather);
+    }
+    requestAnimationFrame(drawWeather);
+
+    // Launch Simulator
+    $('go').onclick = async () => {
+      const token = $('token').value.trim();
+      if (!token) {
+        $('err').textContent = 'Paste your Cesium ion token first.';
+        return;
+      }
+
+      startCoords = [16.0313, 108.20225, 352.3];
+      usePhotorealistic = $('photo').checked;
+
+      // Initialize Web Audio Engine Synthesizer
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      engineOsc = audioCtx.createOscillator();
+      engineGain = audioCtx.createGain();
+      engineOsc.type = 'sawtooth';
+      engineGain.gain.value = 0.04;
+
+      const lowpass = audioCtx.createBiquadFilter();
+      lowpass.frequency.value = 700;
+      engineOsc.connect(lowpass).connect(engineGain).connect(audioCtx.destination);
+      engineOsc.start();
+
+      $('go').disabled = true;
+      $('err').textContent = 'Loading the world…';
+
+      try {
+        C.Ion.defaultAccessToken = token;
+        await C.IonResource.fromAssetId(1);
+
+        const disabledWidgets = {
+          animation: false,
+          timeline: false,
+          baseLayerPicker: false,
+          geocoder: false,
+          homeButton: false,
+          sceneModePicker: false,
+          navigationHelpButton: false,
+          fullscreenButton: false,
+          infoBox: false,
+          selectionIndicator: false
+        };
+
+        viewer = new C.Viewer('world', {
+          ...disabledWidgets,
+          terrainProvider: await levelAirfield(await C.createWorldTerrainAsync())
+        });
+
+        viewer.resolutionScale = Math.min(1, window.devicePixelRatio || 1);
+
+        // Shadows, Atmosphere & Globe Lighting
+        viewer.shadows = true;
+        viewer.terrainShadows = C.ShadowMode.RECEIVE_ONLY;
+
+        viewer.scene.fog.enabled = true;
+        viewer.scene.fog.density = 0.00012;
+        viewer.scene.fog.minimumBrightness = 0.15;
+
+        viewer.scene.skyAtmosphere.show = true;
+        viewer.scene.globe.enableLighting = true;
+        viewer.scene.globe.dynamicAtmosphereLighting = true;
+        viewer.scene.globe.dynamicAtmosphereLightingFromSun = true;
+        viewer.scene.globe.nightFadeOutDistance = 10000000.0;
+        viewer.scene.globe.nightFadeInDistance = 50000000.0;
+
+        // HDR & Balanced Bloom
+        viewer.scene.highDynamicRange = true;
+        viewer.scene.postProcessStages.fxaa.enabled = true;
+        try {
+          const bloom = C.PostProcessStageLibrary.createBloomStage();
+          bloom.enabled = true;
+          bloom.uniforms.glowOnly = false;
+          bloom.uniforms.contrast = 102;
+          bloom.uniforms.brightness = -0.05;
+          bloom.uniforms.delta = 1.0;
+          bloom.uniforms.sigma = 2.0;
+          bloom.uniforms.stepSize = 1.0;
+          viewer.scene.postProcessStages.add(bloom);
+        } catch (e) {}
+
+        viewer.clock.currentTime = C.JulianDate.fromIso8601(`2026-12-29T${$('time').value}:00Z`);
+        viewer.clock.shouldAnimate = false;
+        viewer.scene.screenSpaceCameraController.enableInputs = false;
+
+        if (usePhotorealistic) {
+          viewer.scene.primitives.add(await C.createGooglePhotorealistic3DTileset());
+          viewer.scene.globe.show = false;
+        } else {
+          viewer.scene.primitives.add(await C.createOsmBuildingsAsync());
+        }
+      } catch (e) {
+        $('err').textContent = `Could not load. Check the token and connection, then reload. ${e.message}`;
+        return;
+      }
+
+      // Load Airbus A320 Model with Shadows & Image-Based Lighting
+      try {
+        aircraftModel = await C.Model.fromGltfAsync({
+          url: 'a320.glb',
+          shadows: C.ShadowMode.ENABLED,
+          imageBasedLighting: new C.ImageBasedLighting({
+            luminanceAtZenith: 0.6
+          })
+        });
+        viewer.scene.primitives.add(aircraftModel);
+      } catch (e) {
+        $('err').textContent = 'Could not load a320.glb. Upload it next to index.html, then reload.';
+        return;
+      }
+
+      // Create Aircraft Navigation & Strobe Lights
+      navLights = viewer.scene.primitives.add(new C.PointPrimitiveCollection());
+      for (const lamp of LAMPS) {
+        navLights.add({ color: C.Color[lamp[3]], pixelSize: 6 });
+      }
+
+      $('setup').hidden = true;
+      for (const id of ['bar', 'hud', 'left', 'stick']) {
+        $(id).hidden = false;
+      }
+
+      resetFlight();
+      let lastFrameTime = performance.now();
+
+      viewer.scene.preUpdate.addEventListener(() => {
+        const now = performance.now();
+        let dt = Math.min((now - lastFrameTime) / 1000, 0.1);
+        lastFrameTime = now;
+
+        if (frameTick++ % 4 === 0) {
+          const carto = C.Cartographic.fromRadians(state.lon, state.lat);
+          const sampledHeight = usePhotorealistic
+            ? (viewer.scene.sampleHeightSupported ? viewer.scene.sampleHeight(carto, [aircraftModel, navLights]) : undefined)
+            : viewer.scene.globe.getHeight(carto);
+
+          if (sampledHeight !== undefined) {
+            groundHeight = sampledHeight;
+          }
+        }
+
+        for (; !paused && dt > 0; dt -= 1 / 60) {
+          stepPhysics(Math.min(dt, 1 / 60));
+        }
+
+        if (!paused) {
+          fanSpin += state.thr * 0.6 + 0.08;
+          gearRetractProgress = clamp(gearRetractProgress + (gearDown ? -1 : 1) * 0.008, 0, 1);
+        }
+
+        renderScene();
+        renderHud();
+
+        engineOsc.frequency.value = 60 + state.thr * 160;
+        engineGain.gain.value = paused || state.msg ? 0 : 0.03 + state.thr * 0.04;
+      });
+    };
+
+    // Keyboard & UI Event Listeners
+    addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+      keys[e.code] = 1;
+      if (e.code === 'KeyC') cameraMode ^= 1;
+      if (e.code === 'KeyG' && !e.repeat) toggleGear();
+      if (viewer) e.preventDefault();
+    });
+
+    addEventListener('keyup', e => {
+      keys[e.code] = 0;
+    });
+
+    document.querySelectorAll('[data-k]').forEach(btn => {
+      btn.onpointerdown = () => (keys[btn.dataset.k] = 1);
+      btn.onpointerup = btn.onpointercancel = btn.onpointerleave = () => (keys[btn.dataset.k] = 0);
+    });
+
+    $('pause').onclick = () => {
+      paused = !paused;
+      $('pause').textContent = paused ? 'Resume' : 'Pause';
+    };
+
+    $('gear').onclick = toggleGear;
+    $('view').onclick = () => (cameraMode ^= 1);
+    $('again').onclick = () => {
+      resetFlight();
+      $('gear').textContent = 'Gear up';
+    };
+
+    // Virtual Joystick Touch / Mouse Drag
+    const stickPad = $('stick');
+    function updateStickPosition(e) {
+      const rect = stickPad.getBoundingClientRect();
+      stick.x = clamp((e.clientX - rect.left) / 75 - 1, -1, 1);
+      stick.y = clamp((e.clientY - rect.top) / 75 - 1, -1, 1);
+      $('knob').style.transform = `translate(${stick.x * 50}px, ${stick.y * 50}px)`;
+    }
+
+    stickPad.onpointerdown = e => {
+      stickPad.setPointerCapture(e.pointerId);
+      updateStickPosition(e);
+    };
+
+    stickPad.onpointermove = e => {
+      if (stickPad.hasPointerCapture(e.pointerId)) updateStickPosition(e);
+    };
+
+    stickPad.onpointerup = stickPad.onpointercancel = () => {
+      stick.x = 0;
+      stick.y = 0;
+      $('knob').style.transform = '';
+    };
+  </script>
+</body>
+</html>
